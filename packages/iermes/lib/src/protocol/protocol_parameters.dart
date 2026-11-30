@@ -35,10 +35,12 @@ class ErmesProtocolParameters {
   /// Set of [ProtocolVersion.current].
   static const ErmesProtocolParameters current = v3_0;
 
-  /// N: symmetric session-key rotation every N sent messages (RFC 8.3).
+  /// N: symmetric session-key rotation every N sent messages (RFC 8.3);
+  /// fixed at 1000 messages for version 3.0.
   final int sessionKeyRotationMessages;
 
-  /// T: encryption public-key rotation interval (RFC 8.6).
+  /// T: encryption public-key rotation interval (RFC 8.6); fixed at
+  /// 86400 s (1 day) for version 3.0.
   final Duration publicKeyRotationInterval;
 
   /// Missing ids that trigger the reactive array request (RFC 9.4).

@@ -457,6 +457,9 @@ below for whichever `Y` was negotiated for a given connection.
 | Missing-messages threshold, reactive check (§9.4) | 10 missing ids |
 | Retransmission-mapping retention window for unacknowledged entries (§10.2) | 3600 seconds |
 
+For `3.0` these values are final: N = 1000 messages (§8.3) and
+T = 86400 seconds (§8.6) are the normative values, not examples.
+
 The table is headed by the current minor version (`Y = 0`) alone, not by
 the major `X`: per §7.1, the fixed set is selected by `Y` alone, and a
 future minor version under the same major would add its own column here
