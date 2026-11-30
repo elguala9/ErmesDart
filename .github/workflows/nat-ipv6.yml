@@ -1,0 +1,136 @@
+name: NAT IPv6 (Docker IPv6 network)
+
+# IPv6 end-to-end coverage (RFC sections 2 and 5). GitHub-hosted Azure runners
+# have no IPv6, so the NAT workflows only ever exercise the IPv4 path and IPv6
+# STUN discovery is skipped. This workflow instead creates an IPv6-enabled
+# Docker network on one runner and runs the two peers
+# (packages/ermes_test_shared/bin/nat_peer_ipv6.dart) in two containers on it.
+#
+# LIMITATIONS: this is NOT a NAT traversal test. There is no IPv6 NAT and no
+# public STUN / Nostr relay reachable over IPv6 inside Docker, so each peer
+# advertises its own ULA address and the signal rendezvous goes through a
+# directory shared by both containers. What it does verify: an IPv6-only
+# Connection opens between two hosts, data flows both ways over it and no
+# IPv4 Connection is created. Kept as a separate workflow so it can never
+# make the IPv4 NAT workflows fail.
+
+on:
+  workflow_dispatch:
+    inputs:
+      side:
+        description: "Accepted for parity with the nat-*.yml workflows; both peers always run"
+        type: choice
+        default: both
+        options:
+          - both
+      timeout_minutes:
+        description: "Job timeout in minutes"
+        type: string
+        default: "15"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  ipv6:
+    name: peers a+b on an IPv6 Docker network
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJSON(github.event.inputs.timeout_minutes || '15') }}
+    steps:
+      - name: Checkout ErmesDart
+        uses: actions/checkout@v4
+        with:
+          path: ErmesDart
+
+      - name: Checkout SHSP (shsp path override)
+        uses: actions/checkout@v4
+        with:
+          repository: elguala9/SingleHandshakeProtocolDart
+          ref: develop
+          path: SingleHandShakeProtocolDart
+      - name: Checkout StunShspDart (stun_shsp path override)
+        uses: actions/checkout@v4
+        with:
+          repository: elguala9/StunShspDart
+          ref: master
+          path: StunShspDart
+
+      - name: Checkout CallbackHandlerDart (callback_handler path override)
+        uses: actions/checkout@v4
+        with:
+          repository: elguala9/CallbackHandlerDart
+          ref: master
+          path: CallbackHandlerDart
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: Cache pub
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('ErmesDart/pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      # pubspec_overrides.yaml is gitignored, so recreate it: CI must build
+      # against the same sibling shsp / stun_shsp checkouts as local runs,
+      # not whatever version pub.dev resolves.
+      - name: Write pubspec_overrides.yaml
+        working-directory: ErmesDart
+        run: |
+          cat > pubspec_overrides.yaml <<'YAML'
+          dependency_overrides:
+            pointycastle: 4.0.0
+            shsp:
+              path: ../SingleHandShakeProtocolDart/packages/shsp
+            stun_shsp:
+              path: ../StunShspDart/packages/stun_shsp
+          YAML
+      - name: Resolve dependencies
+        working-directory: ErmesDart
+        run: dart pub get
+
+      - name: Compile IPv6 peer
+        working-directory: ErmesDart
+        run: >-
+          dart compile exe
+          packages/ermes_test_shared/bin/nat_peer_ipv6.dart -o peer_ipv6
+
+      - name: Create IPv6 Docker network
+        run: |
+          docker version --format '{{.Server.Version}}'
+          docker network create --ipv6 --subnet fd00:e5::/64 ermes-v6
+          docker network inspect ermes-v6
+
+      - name: Run both peers over IPv6
+        working-directory: ErmesDart
+        run: |
+          mkdir -p shared
+          run_peer() {
+            docker run --rm --name "ermes-v6-$1" --network ermes-v6 --ip6 "$2"               --sysctl net.ipv6.conf.all.disable_ipv6=0               -v "$PWD/peer_ipv6:/app/peer_ipv6:ro" -v "$PWD/shared:/shared"               -e IPV6_ROLE="$1" -e IPV6_SELF="$2" -e IPV6_PORT=40000               -e IPV6_SHARED_DIR=/shared               docker.io/library/debian:bookworm-slim /app/peer_ipv6
+          }
+          run_peer a fd00:e5::a > peer_a.log 2>&1 & pa=$!
+          run_peer b fd00:e5::b > peer_b.log 2>&1 & pb=$!
+          set +e
+          wait $pa; ca=$?
+          wait $pb; cb=$?
+          set -e
+          echo "== peer a (exit $ca)"; cat peer_a.log
+          echo "== peer b (exit $cb)"; cat peer_b.log
+          [ "$ca" -eq 0 ] && [ "$cb" -eq 0 ]
+
+      - name: Upload peer logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipv6-peer-logs
+          path: ErmesDart/peer_*.log
+          if-no-files-found: warn

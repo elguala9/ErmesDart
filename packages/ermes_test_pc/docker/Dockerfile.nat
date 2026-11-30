@@ -10,6 +10,10 @@
 # socket sees the real host NAT instead of Docker's bridge NAT):
 #   docker run --rm --network host ermes-nat-test a   # machine 1
 #   docker run --rm --network host ermes-nat-test b   # machine 2
+#
+# IPv6 role (no NAT, no STUN/relay: see .github/workflows/nat-ipv6.yml), two
+# containers on an IPv6 Docker network sharing a rendezvous volume:
+#   docker run --network v6 --ip6 fd00:e5::a -v s:/shared #     -e IPV6_SELF=fd00:e5::a ermes-nat-test v6a        # and v6b on ::b
 
 # Fully-qualified base images: Podman rejects short names in
 # non-interactive runs, Docker is indifferent.
@@ -41,7 +45,7 @@ RUN mkdir -p /app \
  && dart compile exe packages/ermes_test_shared/bin/nat_peer_a.dart \
       -o /app/peer_a \
  && dart compile exe packages/ermes_test_shared/bin/nat_peer_b.dart \
-      -o /app/peer_b
+      -o /app/peer_b  && dart compile exe packages/ermes_test_shared/bin/nat_peer_ipv6.dart       -o /app/peer_ipv6
 
 FROM docker.io/library/debian:bookworm-slim
 
@@ -51,6 +55,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=builder /app/peer_a /app/peer_a
 COPY --from=builder /app/peer_b /app/peer_b
+COPY --from=builder /app/peer_ipv6 /app/peer_ipv6
 COPY packages/ermes_test_pc/docker/nat-entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 

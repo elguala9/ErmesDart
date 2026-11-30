@@ -31,9 +31,15 @@ case "$ROLE" in
     export ACCOUNT_ID="${ACCOUNT_ID:-$BOB_PUBKEY}"
     exec /app/peer_b
     ;;
+  v6a|v6b)
+    export IPV6_ROLE="${ROLE#v6}"
+    export IPV6_SHARED_DIR="${IPV6_SHARED_DIR:-/shared}"
+    exec /app/peer_ipv6
+    ;;
   *)
     echo "Usage: docker run --rm --network host <image> {a|b}" >&2
     echo "  a = initiator (Alice role), b = responder (Bob role)" >&2
+    echo "  v6a / v6b = Docker IPv6 network test (needs IPV6_SELF)" >&2
     echo "Override NOSTR_*, STUN_*, NOSTR_RELAYS or ACCOUNT_ID with -e." >&2
     exit 2
     ;;
