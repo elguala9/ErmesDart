@@ -27,6 +27,13 @@ on:
         description: "Job timeout in minutes"
         type: string
         default: "15"
+  # workflow_dispatch only works once this file is on the default branch, so
+  # also run on any push touching the IPv6 test itself.
+  push:
+    paths:
+      - .github/workflows/nat-ipv6.yml
+      - packages/ermes_test_shared/bin/nat_peer_ipv6.dart
+      - packages/ermes_test_shared/lib/src/ipv6/**
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
