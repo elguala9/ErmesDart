@@ -34,7 +34,7 @@ class ErmesInjector {
     this.stunPort = 19302,
     this.connectSignaling = false,
     this.registerIdHandler = false,
-    this.registerMessageControl = false,
+    this.registerMessageControl = true,
     this.signalRepublish = const OrcSignalRepublishSettings(),
     this.symmetricNatMaxFailedAttempts = defaultSymmetricNatMaxFailedAttempts,
   });
@@ -78,7 +78,8 @@ class ErmesInjector {
 
   /// Whether to register the message-control graph.
   ///
-  /// Off by default, matching the core path, which does not resolve it.
+  /// On by default (RFC 9.1-9.4); the orchestrator itself builds one
+  /// service per remote peer and family. Set false to skip it in tests.
   final bool registerMessageControl;
 
   /// Signal republisher started by the orchestrator (on by default).

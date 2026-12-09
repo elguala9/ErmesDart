@@ -104,17 +104,12 @@ void testErmesInjector() {
       expect(repo.getAccount('peer1').info?.name, equals('Alice'));
     });
 
-    test('leaves the ID handler and message control graphs unregistered',
-        () async {
+    test('leaves the ID handler graph unregistered by default', () async {
       await const ErmesInjector().register(key: key);
 
-      final registry = RegistryManager.instance;
       expect(
-        registry.getInstanceNullable<IIdHandlerService>(key: key),
-        isNull,
-      );
-      expect(
-        registry.getInstanceNullable<IErmesMessageControlService>(key: key),
+        RegistryManager.instance
+            .getInstanceNullable<IIdHandlerService>(key: key),
         isNull,
       );
     });
@@ -128,14 +123,25 @@ void testErmesInjector() {
       );
     });
 
-    test('registers the message control graph when asked', () async {
-      await const ErmesInjector(registerMessageControl: true)
-          .register(key: key);
+    test('registers the message control graph by default', () async {
+      await const ErmesInjector().register(key: key);
 
       expect(
         RegistryManager.instance
             .getInstance<IErmesMessageControlService>(key: key),
         isA<IErmesMessageControlService>(),
+      );
+    });
+
+    test('registerMessageControl:false skips the message control graph',
+        () async {
+      await const ErmesInjector(registerMessageControl: false)
+          .register(key: key);
+
+      expect(
+        RegistryManager.instance
+            .getInstanceNullable<IErmesMessageControlService>(key: key),
+        isNull,
       );
     });
 
@@ -185,8 +191,8 @@ void testErmesInjector() {
       });
 
       test('registerIdHandler:false leaves the ID handler unresolved even '
-          'if registerMessageControl is true', () async {
-        await const ErmesInjector(registerMessageControl: true)
+          'with registerMessageControl on', () async {
+        await const ErmesInjector()
             .register(key: key);
 
         expect(

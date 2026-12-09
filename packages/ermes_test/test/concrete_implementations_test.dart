@@ -18,6 +18,7 @@ import 'src/concrete_implementations/core/orchestrator/ermes_signal_last_seen_st
 import 'src/concrete_implementations/core/orchestrator/orc_dual_stack_ids_test.dart';
 import 'src/concrete_implementations/core/orchestrator/orc_dual_stack_test.dart';
 import 'src/concrete_implementations/core/orchestrator/orc_dual_stack_units_test.dart';
+import 'src/concrete_implementations/core/orchestrator/orc_loss_recovery_test.dart';
 import 'src/concrete_implementations/core/orchestrator/orc_open_connection_optional_test.dart';
 import 'src/concrete_implementations/core/orchestrator/orc_peer_info_from_signal_test.dart';
 import 'src/concrete_implementations/core/orchestrator/orc_peer_signal_waiter_test.dart';
@@ -110,6 +111,7 @@ Future<void> main() async {
   testDualStackUnits();
   testOrcDualStack();
   testOrcDualStackIds();
+  testOrcLossRecovery();
   testOrcSignalCipherApplier();
   testErmesPubKeyRotation();
   testOrcRepublishedKeyWatcher();

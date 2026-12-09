@@ -23,7 +23,7 @@ Future<IOrcErmes<BookData>> initializeErmes({
   int stunPort = 19302,
   bool connectSignaling = false,
   bool registerIdHandler = false,
-  bool registerMessageControl = false,
+  bool registerMessageControl = true,
   OrcSignalRepublishSettings signalRepublish =
       const OrcSignalRepublishSettings(),
   int symmetricNatMaxFailedAttempts = defaultSymmetricNatMaxFailedAttempts,
