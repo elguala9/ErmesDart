@@ -113,9 +113,10 @@ void testOrcDualStackIds() {
         final current6 = a6.idHandler.getCurrent();
 
         final b4 = _service(b, _idA, _v4);
+        final ackId = b4.idHandler.getNewId();
         final ack = ServiceMessageAcknowledge(
-          id: b4.idHandler.getNewId(),
-          ackCurrentId: b4.idHandler.getCurrent(),
+          id: ackId,
+          ackCurrentId: ackId - 1,
           ackLastReceivedId: 0,
         );
         await b4.ermesSendRepo.sendMessageType([MessageType.service(ack)]);

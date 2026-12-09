@@ -106,8 +106,9 @@ class MissingMessagesController {
     }
     // RFC 10.2: ids the peer acknowledged leave the retransmission mapping.
     unawaited(sendRepo.retention.evictAcknowledged(lastAcked));
-    final ourCurrent = idHandler.getCurrent();
-    final gap = ourCurrent - lastAcked - 1;
+    // getCurrent() is the next id to issue: our highest sent id is one less.
+    final highestSent = idHandler.getCurrent() - 1;
+    final gap = highestSent - lastAcked;
     if (gap <= 0) {
       return;
     }

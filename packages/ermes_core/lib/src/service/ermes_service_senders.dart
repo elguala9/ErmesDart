@@ -18,10 +18,14 @@ mixin ErmesServiceSenders {
   IErmesMessageControlService? get ermesMessageControlService;
 
   /// Sends an acknowledge service message with the current id watermarks.
+  /// `ackCurrentId` is our highest id sent before this acknowledge (RFC
+  /// section 9.2), not the next id to issue; it is omitted before the first
+  /// send.
   void sendAcknowledge() {
+    final next = idHandler.getCurrent();
     final msg = ServiceMessageAcknowledge(
       id: idHandler.getNewId(),
-      ackCurrentId: idHandler.getCurrent(),
+      ackCurrentId: next > 0 ? next - 1 : null,
       ackLastReceivedId: ermesMessageControlService?.getLastReceivedId(),
     );
     ermesSendRepo.sendMessageType([MessageType.service(msg)]);
