@@ -27,6 +27,7 @@ import 'src/concrete_implementations/core/orchestrator/orc_signal_cipher_applier
 import 'src/concrete_implementations/core/orchestrator/orc_signal_republish_wiring_test.dart';
 import 'src/concrete_implementations/core/orchestrator/orc_symmetric_nat_detector_test.dart';
 import 'src/concrete_implementations/core/peer_connection/ermes_connections_handler_test.dart';
+import 'src/concrete_implementations/core/peer_connection/ermes_peer_rotation_count_test.dart';
 import 'src/concrete_implementations/core/peer_connection/ermes_peer_test.dart';
 import 'src/concrete_implementations/core/peer_connection/ermes_redial_test.dart';
 import 'src/concrete_implementations/core/peer_connection/fresh_socket_stun_test.dart';
@@ -94,6 +95,7 @@ Future<void> main() async {
   testEncryptionDecryption();
   testDatagramSize();
   testErmesPeer();
+  testErmesPeerRotationCount();
   testErmesServiceRetransmission();
   testErmesServiceArrayRequest();
   testErmesGoneMessage();

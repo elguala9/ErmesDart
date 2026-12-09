@@ -7,9 +7,10 @@ import 'package:iermes/iermes.dart';
 
 import '../service/ermes_service.dart';
 
-/// Rotates the symmetric session key for a peer after N sent messages, N
-/// being fixed by the protocol version (RFC 7.5). There is no time-based
-/// symmetric rotation.
+/// Rotates the symmetric session key for a peer after N sent envelopes, N
+/// being fixed by the protocol version (RFC 7.5, 8.3). Every envelope the
+/// peer issues an id for counts (data, each fragment, service messages);
+/// received messages never count. There is no time-based rotation.
 class ErmesPeerKeyRotator {
   /// Creates a rotator for [service]. [intervalMessages] is a test seam only
   /// (N is a protocol constant); it defaults to the current version's N.
@@ -32,6 +33,18 @@ class ErmesPeerKeyRotator {
   /// Whether a rotation is in flight (newkey not yet dispatched).
   bool _rotating = false;
 
+  /// Starts counting every envelope the service sends under a newly
+  /// issued id; retransmissions reuse an id and are not counted.
+  void start() {
+    final service = _service;
+    if (service is ErmesService) {
+      service.ermesSendRepo.addOnMessageSentListener(_onEnvelopeSent);
+    }
+  }
+
+  /// Post-send listener: one call per sent envelope.
+  void _onEnvelopeSent(MessageType _) => onMessageSent();
+
   /// Increments the message counter and rotates the key once the message
   /// interval is reached.
   void onMessageSent() {
@@ -42,7 +55,13 @@ class ErmesPeerKeyRotator {
   }
 
   /// Marks the rotator as disposed; later rotations are ignored.
-  void dispose() => _disposed = true;
+  void dispose() {
+    _disposed = true;
+    final service = _service;
+    if (service is ErmesService) {
+      service.ermesSendRepo.removeOnMessageSentListener(_onEnvelopeSent);
+    }
+  }
 
   /// Generates a fresh AES key and delivers it to the peer (RFC §7.4).
   ///
@@ -76,6 +95,8 @@ class ErmesPeerKeyRotator {
       if (previous != null && previous != newCipher.keyId) {
         peerCipher.removeEncryptCipher(previous);
       }
+      // The newkey itself went out under the previous key: N restarts here.
+      _messageCount = 0;
     } finally {
       _rotating = false;
     }

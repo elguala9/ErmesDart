@@ -75,11 +75,12 @@ class ErmesPeer with ErmesPeerListeners implements IErmesPeer {
     _initialized = true;
 
     _service
-      ..addOnMessageDataListener((data) {
-        notifyMessage(data);
-        _onMessageSent();
-      })
+      ..addOnMessageDataListener(notifyMessage)
       ..addOnRemoteCloseListener(notifyDisconnect);
+    // Received messages never count toward rotation (RFC 8.3).
+    if (_enableEncryption) {
+      _keyRotator.start();
+    }
 
   }
 
@@ -115,17 +116,8 @@ class ErmesPeer with ErmesPeerListeners implements IErmesPeer {
 
     if (isConnected()) {
       await _service.send(data);
-      _onMessageSent();
     } else {
       _offlineQueue.push(data);
     }
-  }
-
-  /// Notifies the key rotator that a message was sent when encryption is on.
-  void _onMessageSent() {
-    if (!_enableEncryption) {
-      return;
-    }
-    _keyRotator.onMessageSent();
   }
 }
