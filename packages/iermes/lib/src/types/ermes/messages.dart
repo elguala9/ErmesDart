@@ -304,18 +304,12 @@ class InternalMessage implements IErmesSerializable {
     required this.type,
   });
 
-  /// Builds an [InternalMessage] from its JSON representation.
-  // MANUAL SERIALIZATION: Sealed MessageType dispatch
-  factory InternalMessage.fromJson(
-    Map<String, dynamic> json,
-  ) =>
-      InternalMessage(
-        message: MessageType.fromJson(
-          json['message'] as Map<String, dynamic>,
-        ),
-        type: MessageValue.values
-            .byName(json['type'] as String),
-      );
+  /// Decodes the RFC 7.2 inner payload `{type, message}`; [type] is derived
+  /// from the decoded message, there is no outer wrapper on the wire.
+  factory InternalMessage.fromJson(Map<String, dynamic> json) {
+    final message = MessageType.fromJson(json);
+    return InternalMessage(message: message, type: message.getType());
+  }
 
   /// The actual message content
   final MessageType message;
@@ -333,13 +327,10 @@ class InternalMessage implements IErmesSerializable {
         type: type ?? this.type,
       );
 
-  /// Serializes this wrapper to its JSON representation.
-  // MANUAL SERIALIZATION: Sealed MessageType dispatch
+  /// Serializes to the RFC 7.2 inner payload: exactly [message]'s
+  /// `{type, message}` object, with no outer wrapper.
   @override
-  Map<String, dynamic> toJson() => {
-        'message': message.toJson(),
-        'type': type.name,
-      };
+  Map<String, dynamic> toJson() => message.toJson();
 
   @override
   bool operator ==(Object other) =>

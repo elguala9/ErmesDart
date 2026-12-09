@@ -36,6 +36,7 @@ import 'src/concrete_implementations/core/pubkey/orc_republished_key_watcher_tes
 import 'src/concrete_implementations/core/serialization/ermes_decoder_drop_reasons_test.dart';
 import 'src/concrete_implementations/core/serialization/ermes_deduplication_test.dart';
 import 'src/concrete_implementations/core/serialization/ermes_envelope_presence_rule_test.dart';
+import 'src/concrete_implementations/core/serialization/ermes_inner_payload_wire_shape_test.dart';
 import 'src/concrete_implementations/core/serialization/ermes_message_root_codec_test.dart';
 import 'src/concrete_implementations/core/serialization/protocol_version_test.dart';
 import 'src/concrete_implementations/core/serialization/serialization_registry_test.dart';
@@ -105,6 +106,7 @@ Future<void> main() async {
 
   // Message root build/decode codec (encryption, integrity, dedup)
   testErmesMessageRootCodec();
+  testErmesInnerPayloadWireShape();
 
   // Peer info extraction from signaling data
   testPeerInfoFromSignal();

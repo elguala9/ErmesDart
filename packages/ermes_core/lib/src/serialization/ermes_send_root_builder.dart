@@ -6,7 +6,6 @@ import 'package:ermes_cipher/ermes_cipher.dart';
 import 'package:iermes/iermes.dart';
 
 import '../utility/hash_utils.dart';
-import '../utility/utility.dart';
 
 /// Builds a [MessageRoot] (wire format v2) from a [MessageType].
 ///
@@ -24,12 +23,8 @@ List<MessageRoot> buildMessageRoots(
 ) => [for (final e in elements) buildMessageRoot(e, cipherKey)];
 
 MessageRoot buildMessageRoot(MessageType element, String cipherKey) {
-  final internalMessage = InternalMessage(
-    message: element,
-    type: getMessageType(element),
-  );
-
-  final innerJson = internalMessage.toJson();
+  // RFC 7.2: the inner payload is the single `{type, message}` object.
+  final innerJson = element.toJson();
   final innerBytes = Uint8List.fromList(utf8.encode(jsonEncode(innerJson)));
   final hash = calculateHashSync(innerBytes);
 
