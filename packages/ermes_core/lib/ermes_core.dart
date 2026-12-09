@@ -56,6 +56,7 @@ export 'src/serialization/ermes_serialization_utils.dart';
 export 'src/serialization/serialization_helpers.dart';
 export 'src/serialization/serialization_registry.dart';
 export 'src/service/ermes_service.dart';
+export 'src/service/ermes_service_ack_scheduler.dart';
 export 'src/service/ermes_service_factory.dart';
 export 'src/service/ermes_service_key_handler.dart';
 export 'src/service/ermes_service_listeners.dart';

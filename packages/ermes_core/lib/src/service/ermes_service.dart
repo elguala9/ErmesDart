@@ -5,6 +5,7 @@ import 'package:iermes/iermes.dart';
 import '../repository/ermes_read_repo.dart';
 import '../repository/ermes_send_repo.dart';
 import '../utility/utility.dart';
+import 'ermes_service_ack_scheduler.dart';
 import 'ermes_service_key_handler.dart';
 import 'ermes_service_listeners.dart';
 import 'ermes_service_missing_messages.dart';
@@ -52,16 +53,13 @@ class ErmesService
         maxBufferSize: maxBuffer ?? 100,
         maxMessageSize: maxByte,
         // Fire-and-forget: never stall inbound on an outbound request.
-        callbackOnMessageProcessed: () async =>
-            unawaited(checkAndRequestMissingMessages()),
+        callbackOnMessageProcessed: () async => _onDataProcessed(),
         versionNegotiation: negotiation,
       ),
     );
     _missing = _createMissingController();
-    if (missingMessagesCheckIntervalMs != null &&
-        ermesMessageControlService != null) {
-      _missing.start(missingMessagesCheckIntervalMs);
-    }
+    _ack = _createAckScheduler();
+    _startPeriodicChecks(missingMessagesCheckIntervalMs);
     startVersionNegotiation();
   }
 
@@ -80,6 +78,8 @@ class ErmesService
   late final ErmesReadRepo ermesReadRepo;
   /// Controller driving missing-message detection and retransmission.
   late final MissingMessagesController _missing;
+  /// Scheduler of the periodic acknowledge (RFC section 9.2).
+  late final AcknowledgeScheduler _ack;
 
   /// Optional message-control service tracking received message ids.
   @override
@@ -140,6 +140,7 @@ class ErmesService
       return;
     }
     _missing.stop();
+    _ack.stop();
     versionNegotiation?.dispose();
     _repository.destroy();
     _isClosed = true;

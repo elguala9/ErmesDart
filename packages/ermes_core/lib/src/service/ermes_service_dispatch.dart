@@ -12,6 +12,34 @@ extension _ErmesServiceDispatch on ErmesService {
         isOpen: () => !isConnectionClosed && isOpen(),
       );
 
+  /// Builds the scheduler of the periodic acknowledge (RFC section 9.2).
+  AcknowledgeScheduler _createAckScheduler() => AcknowledgeScheduler(
+        sendAcknowledge: sendAcknowledge,
+        currentId: _idHandler.getCurrent,
+        threshold: ErmesProtocolParameters.current.missingMessagesThreshold,
+        isOpen: () => !isConnectionClosed && isOpen(),
+      );
+
+  /// Starts the missing-id check and the periodic acknowledge on the same
+  /// interval; both need message control to be meaningful.
+  void _startPeriodicChecks(int? intervalMs) {
+    if (intervalMs == null || ermesMessageControlService == null) {
+      return;
+    }
+    _missing.start(intervalMs);
+    _ack.start(intervalMs);
+  }
+
+  /// After each processed data message: counts it towards the threshold
+  /// acknowledge and runs the threshold missing-id check (fire-and-forget:
+  /// never stall inbound on an outbound request).
+  void _onDataProcessed() {
+    if (ermesMessageControlService != null) {
+      _ack.onDataReceived();
+    }
+    unawaited(checkAndRequestMissingMessages());
+  }
+
   /// Dispatches an incoming service message to the appropriate handler.
   void _handleServiceMessage(ServiceMessage mess) {
     switch (mess) {
