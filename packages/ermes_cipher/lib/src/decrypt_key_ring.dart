@@ -27,8 +27,11 @@ class DecryptKeyRing {
     }
   }
 
-  /// Default number of decrypt keys retained per peer.
-  static const int defaultCapacity = 4;
+  /// Default number of decrypt keys retained per peer. Rotation counts
+  /// every sent envelope, fragments included (RFC 8.3), so a multi-MB
+  /// fragmented payload spans several keys and its retransmissions
+  /// (resent unchanged, RFC 9.5) must still find theirs.
+  static const int defaultCapacity = 16;
 
   /// Maximum number of keys retained.
   final int capacity;

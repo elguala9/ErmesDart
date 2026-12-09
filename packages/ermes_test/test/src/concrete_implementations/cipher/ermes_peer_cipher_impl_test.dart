@@ -132,7 +132,7 @@ void testErmesPeerCipherImplementation() {
     test('retention bound evicts the oldest decrypt key', () {
       const bound = DecryptKeyRing.defaultCapacity;
       final keys = List<ISymmetricCipher>.generate(bound + 1,
-          (i) => generateSymmetric('${i + 1}a' * 32, SymmetricAlgorithm.aes));
+          (i) => generateSymmetric(_key(i, 'a'), SymmetricAlgorithm.aes));
       for (final k in keys) {
         cipher.addDecryptCipher(k);
       }
@@ -149,7 +149,7 @@ void testErmesPeerCipherImplementation() {
     test('re-adding a decrypt key refreshes it against eviction', () {
       const bound = DecryptKeyRing.defaultCapacity;
       final keys = List<ISymmetricCipher>.generate(bound + 1,
-          (i) => generateSymmetric('${i + 1}b' * 32, SymmetricAlgorithm.aes));
+          (i) => generateSymmetric(_key(i, 'b'), SymmetricAlgorithm.aes));
       keys.take(bound).forEach(cipher.addDecryptCipher);
       cipher
         ..addDecryptCipher(keys.first)
@@ -235,3 +235,7 @@ void testErmesPeerCipherImplementation() {
     });
   });
 }
+
+/// Distinct 256-bit hex key number [i] of family [tag].
+String _key(int i, String tag) =>
+    '${(i + 1).toRadixString(16).padLeft(2, '0')}${tag}0' * 16;
