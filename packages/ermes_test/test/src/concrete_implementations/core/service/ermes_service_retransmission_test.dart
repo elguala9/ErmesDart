@@ -282,27 +282,12 @@ void testErmesServiceRetransmission() {
         await service!.send(Uint8List.fromList([10]));
         await service!.send(Uint8List.fromList([20]));
 
-        const ackMessage = ServiceMessageAcknowledge(
-          id: 99, ackCurrentId: 2, ackLastReceivedId: 0,
-        );
-
-        const internalMsg = InternalMessage(
-          message: MessageType.service(ackMessage),
-          type: MessageValue.service,
-        );
-        final serializedInternal = objectToUint8Array(internalMsg);
-        final hash = calculateHashSync(serializedInternal);
-        final messageRoot = MessageRoot(
-          messageSerialized: Uint8List(0),
-          messageJson:
-              jsonDecode(utf8.decode(serializedInternal))
-                  as Map<String, dynamic>,
-          integrityCheckValue: hash,
-        );
-        final serializedMessage = objectToUint8Array(messageRoot);
+        // Two acks reporting the same ackLastReceivedId: the second one
+        // shows no progress, so the gap is real loss and gets resent.
+        final serializedMessages = [98, 99].map(_ackFrame).toList();
 
         final beforeSentCount = repository.sentData.length;
-        repository.simulateDataReceived(serializedMessage);
+        serializedMessages.forEach(repository.simulateDataReceived);
 
         await Future<void>.delayed(const Duration(milliseconds: 150));
 
@@ -337,26 +322,11 @@ void testErmesServiceRetransmission() {
 
         final beforeSentCount = repository.sentData.length;
 
-        const ackMessage = ServiceMessageAcknowledge(
-          id: 99, ackCurrentId: 2, ackLastReceivedId: 0,
-        );
+        // Two acks reporting the same ackLastReceivedId: the second one
+        // shows no progress, so the gap is real loss and gets resent.
+        final serializedMessages = [98, 99].map(_ackFrame).toList();
 
-        const internalMsg = InternalMessage(
-          message: MessageType.service(ackMessage),
-          type: MessageValue.service,
-        );
-        final serializedInternal = objectToUint8Array(internalMsg);
-        final hash = calculateHashSync(serializedInternal);
-        final messageRoot = MessageRoot(
-          messageSerialized: Uint8List(0),
-          messageJson:
-              jsonDecode(utf8.decode(serializedInternal))
-                  as Map<String, dynamic>,
-          integrityCheckValue: hash,
-        );
-        final serializedMessage = objectToUint8Array(messageRoot);
-
-        repository.simulateDataReceived(serializedMessage);
+        serializedMessages.forEach(repository.simulateDataReceived);
         await Future<void>.delayed(const Duration(milliseconds: 100));
 
         expect(
@@ -864,4 +834,22 @@ void testErmesServiceRetransmission() {
 
 void main() {
   testErmesServiceRetransmission();
+}
+
+/// Plaintext wire frame of an acknowledge reporting `ackLastReceivedId` 0.
+Uint8List _ackFrame(int id) {
+  final internalMsg = InternalMessage(
+    message: MessageType.service(
+      ServiceMessageAcknowledge(id: id, ackCurrentId: 2, ackLastReceivedId: 0),
+    ),
+    type: MessageValue.service,
+  );
+  final serializedInternal = objectToUint8Array(internalMsg);
+  final messageRoot = MessageRoot(
+    messageSerialized: Uint8List(0),
+    messageJson:
+        jsonDecode(utf8.decode(serializedInternal)) as Map<String, dynamic>,
+    integrityCheckValue: calculateHashSync(serializedInternal),
+  );
+  return objectToUint8Array(messageRoot);
 }

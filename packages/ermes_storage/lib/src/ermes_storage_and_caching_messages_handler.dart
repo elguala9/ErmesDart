@@ -70,6 +70,7 @@ class PeerStorageInstance implements IPeerStorageInstance {
           ErmesStorageRepository<MessageRootStorage>(
             WorkDb.memory(),
             'ermes_messages_root_$peerId',
+            MessageRootStorage.fromJson,
           ),
           ErmesCachingService<MessageRootStorage>(
             ErmesCachingRepository<MessageRootStorage>(100),
@@ -79,6 +80,7 @@ class PeerStorageInstance implements IPeerStorageInstance {
           ErmesStorageRepository<MessageType>(
             WorkDb.memory(),
             'ermes_messages_type_$peerId',
+            MessageType.fromJson,
           ),
           ErmesCachingService<MessageType>(
             ErmesCachingRepository<MessageType>(100),

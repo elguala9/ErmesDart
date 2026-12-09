@@ -47,9 +47,19 @@ class ErmesRetransmissionRetention {
     return root;
   }
 
+  /// Tail of the eviction queue: evictions run one at a time, so two
+  /// acknowledges never delete the same entry concurrently.
+  Future<void> _evicting = Future<void>.value();
+
   /// Evicts every entry with an id up to and including [lastAcked]
   /// (acknowledged via `ackLastReceivedId`), then every expired entry.
-  Future<void> evictAcknowledged(IdType lastAcked) async {
+  /// Queued behind any eviction still running; a failed earlier eviction
+  /// does not block later ones.
+  Future<void> evictAcknowledged(IdType lastAcked) => _evicting = _evicting
+      .then((_) {}, onError: (Object _) {})
+      .then((_) => _evictUpTo(lastAcked));
+
+  Future<void> _evictUpTo(IdType lastAcked) async {
     for (final id in await storage.listOfIds()) {
       if (id <= lastAcked) {
         await storage.delete(id);

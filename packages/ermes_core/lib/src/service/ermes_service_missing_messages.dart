@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:iermes/iermes.dart';
 
 import '../repository/ermes_send_repo.dart';
+import 'ermes_service_missing_senders.dart';
+
+export 'ermes_service_missing_senders.dart';
 
 /// Coordinates the four retransmission paths for [ErmesService]:
 /// periodic timer, threshold-based, acknowledge-driven and explicit
 /// peer requests. Keeps the timer + threshold logic out of the main
 /// service class.
-class MissingMessagesController {
+class MissingMessagesController with MissingMessagesSenders {
   MissingMessagesController({
     required this.controlService,
     required this.sendRepo,
@@ -21,7 +24,9 @@ class MissingMessagesController {
   static bool _alwaysOpen() => true;
 
   final IErmesMessageControlService? controlService;
+  @override
   final ErmesSendRepo sendRepo;
+  @override
   final IIdHandlerService idHandler;
   final int threshold;
 
@@ -34,6 +39,9 @@ class MissingMessagesController {
   final bool Function() _isOpen;
 
   Timer? _interval;
+
+  /// `ackLastReceivedId` of the previous acknowledge.
+  IdType? _lastAcked;
 
   /// Whether an array request is currently being sent.
   bool _requesting = false;
@@ -70,15 +78,6 @@ class MissingMessagesController {
         DateTime.now().difference(last) >= minRequestInterval;
   }
 
-  /// Sends one [ServiceMessageArrayRequest] naming the inbound [ids] we lack.
-  Future<void> sendArrayRequest(List<IdType> ids) async {
-    final msg = ServiceMessageArrayRequest(
-      id: idHandler.getNewId(),
-      arrayId: List<int>.of(ids),
-    );
-    await sendRepo.sendMessageType([MessageType.service(msg)]);
-  }
-
   /// Threshold path: invoked after each successfully processed message.
   Future<void> checkAndRequestMissingMessages() async {
     if (controlService == null) {
@@ -106,31 +105,19 @@ class MissingMessagesController {
     }
     // RFC 10.2: ids the peer acknowledged leave the retransmission mapping.
     unawaited(sendRepo.retention.evictAcknowledged(lastAcked));
+    // Ids past lastAcked may still be in flight: resend only when two acks
+    // in a row report no progress, and at most maxIdsPerMessage of them.
+    final stalled = lastAcked == _lastAcked;
+    _lastAcked = lastAcked;
     // getCurrent() is the next id to issue: our highest sent id is one less.
-    final highestSent = idHandler.getCurrent() - 1;
-    final gap = highestSent - lastAcked;
-    if (gap <= 0) {
+    final gap = idHandler.getCurrent() - 1 - lastAcked;
+    if (!stalled || gap <= 0) {
       return;
     }
-    final missing = List.generate(gap, (i) => lastAcked + 1 + i);
-    unawaited(sendMissingMessages(missing));
-  }
-
-  /// Resends our own outbound [ids]; used when the peer sends an array
-  /// request or an acknowledge reveals a gap. Ids no longer held are
-  /// reported in a single [ServiceMessageGone] (RFC section 10.2).
-  Future<void> sendMissingMessages(List<IdType> ids) async {
-    final gone = <IdType>[];
-    for (final id in ids) {
-      if (!await sendRepo.sendAgain(id)) {
-        gone.add(id);
-      }
-    }
-    if (gone.isEmpty) {
-      return;
-    }
-    final msg = ServiceMessageGone(id: idHandler.getNewId(), arrayId: gone);
-    await sendRepo.sendMessageType([MessageType.service(msg)]);
+    final count = gap.clamp(0, maxIdsPerMessage);
+    unawaited(
+      sendMissingMessages(List.generate(count, (i) => lastAcked + 1 + i)),
+    );
   }
 
   void start(int intervalMs) {
