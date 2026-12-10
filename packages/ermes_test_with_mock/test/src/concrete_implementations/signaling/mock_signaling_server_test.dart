@@ -384,7 +384,10 @@ void testMockSignalingServer() {
 
       test('sequential key changes keep the newest keys within the bound',
           () async {
-        final keys = ['a', 'b', 'c', 'd', 'e'].map((c) => c * 64).toList();
+        final keys = List<String>.generate(
+          DecryptKeyRing.defaultCapacity + 1,
+          (i) => i.toRadixString(16).padLeft(2, '0') * 32,
+        );
         for (var i = 0; i < keys.length; i++) {
           await _injectService(repo, newKey(i + 1, keys[i]));
         }
