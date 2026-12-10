@@ -4,17 +4,18 @@ import 'package:ermes_signaling/ermes_signaling.dart';
 import 'package:test/test.dart';
 
 import '../../../../helpers/in_memory_signaling.dart';
+import '../../../../helpers/test_key_pairs.dart';
 
-const String _peer = 'peer-under-test';
+final String _peer = testIdSignaling(0x5ee);
 
 /// A valid 10-field signal string (RFC section 6.1 wire format).
-const String _validSignal =
+final String _validSignal =
     'pk|||1.2.3.4|5000|9999999999|60|9999999999|10|$_peer';
 
 ErmesSignalingServer _serverWith(String payload) {
   final store = <String, List<int>>{_peer: utf8.encode(payload)};
   final nostr = InMemoryNostrSignaling(_peer, store, {});
-  return ErmesSignalingServer(nostrSignaling: nostr, accountId: _peer);
+  return ErmesSignalingServer(nostrSignaling: nostr, keyPair: testKeyPair(1));
 }
 
 void testErmesSignalingServerMalformed() {

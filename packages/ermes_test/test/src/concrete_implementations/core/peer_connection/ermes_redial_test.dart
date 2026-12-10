@@ -11,6 +11,7 @@ import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/test_helpers.dart';
+import '../../../helpers/test_key_pairs.dart';
 
 /// In-memory Nostr signaling sharing signals via a common [Map].
 class _MemSig extends INostrSignaling {
@@ -27,13 +28,14 @@ class _MemSig extends INostrSignaling {
   @override
   Future<void> destroy() async {}
   @override
-  Future<String> publish(List<int> data) async {
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async {
     _store[_accountId] = data;
     return 'eid';
   }
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async => _store[id] ?? [];
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
+      NostrEventPayload(id: id, data: _store[id] ?? []);
   @override
   Future<String> subscribe(NostrUserId id, covariant IEventCallback onEvent,
           {int? since}) async =>
@@ -76,7 +78,7 @@ class _FastSigHandler extends ErmesSignalingHandler {
 class _StaleThenFreshServer extends ErmesSignalingServer {
   _StaleThenFreshServer({
     required super.nostrSignaling,
-    required super.accountId,
+    required super.keyPair,
     required this.target,
     required this.staleSignal,
   });
@@ -103,10 +105,8 @@ void main() {
 
 void testOrcErmesRedial() {
   group('OrcErmes re-dial on fresher signal', () {
-    const peerAId =
-        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-    const peerBId =
-        'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+    final peerAId = testIdSignaling(0xaa);
+    final peerBId = testIdSignaling(0xbb);
 
     test('first dial targets a dead port, then re-dials the live peer',
         () async {
@@ -148,7 +148,7 @@ void testOrcErmesRedial() {
           (DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000) - 100;
       final serverA = _StaleThenFreshServer(
         nostrSignaling: _MemSig(peerAId, store),
-        accountId: peerAId,
+        keyPair: testKeyPairOf(peerAId),
         target: peerBId,
         staleSignal: SignalErmes(
           idSignaling: 'test-peer',
@@ -163,7 +163,7 @@ void testOrcErmesRedial() {
       );
       final serverB = ErmesSignalingServer(
         nostrSignaling: _MemSig(peerBId, store),
-        accountId: peerBId,
+        keyPair: testKeyPairOf(peerBId),
       );
 
       final orcA = OrcErmes(
@@ -219,10 +219,8 @@ void testOrcErmesRedial() {
 /// the real peer once its fresh signal appears.
 void testOrcErmesSelfDial() {
   group('OrcErmes anti-self-dial', () {
-    const peerAId =
-        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-    const peerBId =
-        'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+    final peerAId = testIdSignaling(0xaa);
+    final peerBId = testIdSignaling(0xbb);
 
     test('skips our own reflected signal and reaches the real peer', () async {
       registerErmesStorageHandlers();
@@ -258,7 +256,7 @@ void testOrcErmesSelfDial() {
       // if it were peer B's — a fresh, non-expired copy of our own signal.
       final serverA = _StaleThenFreshServer(
         nostrSignaling: _MemSig(peerAId, store),
-        accountId: peerAId,
+        keyPair: testKeyPairOf(peerAId),
         target: peerBId,
         staleSignal: SignalErmes(
           idSignaling: peerAId,
@@ -273,7 +271,7 @@ void testOrcErmesSelfDial() {
       );
       final serverB = ErmesSignalingServer(
         nostrSignaling: _MemSig(peerBId, store),
-        accountId: peerBId,
+        keyPair: testKeyPairOf(peerBId),
       );
 
       final orcA = OrcErmes(
@@ -330,10 +328,8 @@ void testOrcErmesSelfDial() {
 /// and dial only the fresh signal the live peer publishes.
 void testOrcErmesStaleSignal() {
   group('OrcErmes stale-signal rejection', () {
-    const peerAId =
-        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-    const peerBId =
-        'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+    final peerAId = testIdSignaling(0xaa);
+    final peerBId = testIdSignaling(0xbb);
 
     test('skips a not-yet-expired but stale signal and reaches the live peer',
         () async {
@@ -378,7 +374,7 @@ void testOrcErmesStaleSignal() {
           (DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000) - 200;
       final serverA = _StaleThenFreshServer(
         nostrSignaling: _MemSig(peerAId, store),
-        accountId: peerAId,
+        keyPair: testKeyPairOf(peerAId),
         target: peerBId,
         staleSignal: SignalErmes(
           idSignaling: 'test-peer',
@@ -393,7 +389,7 @@ void testOrcErmesStaleSignal() {
       );
       final serverB = ErmesSignalingServer(
         nostrSignaling: _MemSig(peerBId, store),
-        accountId: peerBId,
+        keyPair: testKeyPairOf(peerBId),
       );
 
       final orcA = OrcErmes(

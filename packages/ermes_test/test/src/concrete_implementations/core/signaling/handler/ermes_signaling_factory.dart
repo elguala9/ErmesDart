@@ -116,7 +116,6 @@ void testErmesSignalingFactories() {
               'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
           privkey: '00000000000000000000000000000000'
               '00000000000000000000000000000001',
-          accountId: 'test-account',
         ),
         throwsA(isA<ArgumentError>()),
       );
@@ -125,7 +124,6 @@ void testErmesSignalingFactories() {
     test('createFromConfig rejects a nonexistent config path', () async {
       await expectLater(
         ErmesSignalingServerFactory.createFromConfig(
-          accountId: 'test-account',
           configPath: 'this/config/does/not/exist.json',
         ),
         throwsA(isA<Exception>()),

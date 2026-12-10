@@ -7,6 +7,7 @@ import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/dual_stack_hosts.dart';
+import '../../../helpers/test_key_pairs.dart';
 
 const _v4 = ErmesConnectionContext.ipv4;
 const _v6 = ErmesConnectionContext.ipv6;
@@ -54,12 +55,14 @@ var _idB = '';
 /// Connects two fresh dual-stack hosts. Each pair gets its own account ids
 /// so the per-Connection message storage never leaks between tests.
 Future<(DualHost, DualHost)> _pair() async {
-  final tag = (++_pairs).toRadixString(16).padLeft(4, '0');
-  _idA = 'a' * 60 + tag;
-  _idB = 'b' * 60 + tag;
+  final n = ++_pairs;
+  final keyA = testKeyPair(0xa000 + n);
+  final keyB = testKeyPair(0xb000 + n);
+  _idA = keyA.publicKey;
+  _idB = keyB.publicKey;
   final store = <String, List<int>>{};
-  final a = await dualHost(_idA, store, v4: true, v6: true);
-  final b = await dualHost(_idB, store, v4: true, v6: true);
+  final a = await dualHost(keyA, store, v4: true, v6: true);
+  final b = await dualHost(keyB, store, v4: true, v6: true);
   addTearDown(a.close);
   addTearDown(b.close);
   await dualConnect(a, b);

@@ -6,6 +6,13 @@ import 'package:iermes/iermes.dart';
 import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:test/test.dart';
 
+import '../../../../helpers/test_key_pairs.dart';
+
+final NostrKeyPair _alice = testKeyPair(0xa11ce);
+final NostrKeyPair _bob = testKeyPair(0xb0b);
+final String _aliceId = _alice.publicKey;
+final String _bobId = _bob.publicKey;
+
 void testErmesSignalingInterfaces() {
   testErmesSignalingServerSignalFlow();
   group('ISignalErmes contract (via SignalErmes)', () {
@@ -315,24 +322,24 @@ void testErmesSignalingInterfaces() {
     test('implements IErmesSignalingServer', () {
       final server = ErmesSignalingServer(
         nostrSignaling: _DummyNostrSignaling(),
-        accountId: 'test-account',
+        keyPair: _alice,
       );
       expect(server, isA<IErmesSignalingServer>());
     });
 
-    test('getIdAccount returns accountId', () async {
+    test('getIdAccount returns the key pair public key', () async {
       final server = ErmesSignalingServer(
         nostrSignaling: _DummyNostrSignaling(),
-        accountId: 'my-account',
+        keyPair: _alice,
       );
       final id = await server.getIdAccount();
-      expect(id, equals('my-account'));
+      expect(id, equals(_aliceId));
     });
 
     test('isConnected returns false with disconnected Nostr', () async {
       final server = ErmesSignalingServer(
         nostrSignaling: _DummyNostrSignaling(),
-        accountId: 'test',
+        keyPair: _alice,
       );
       final connected = await server.isConnected();
       expect(connected, isFalse);
@@ -341,7 +348,7 @@ void testErmesSignalingInterfaces() {
     test('removeAllListeners clears callbacks', () async {
       final server = ErmesSignalingServer(
         nostrSignaling: _DummyNostrSignaling(),
-        accountId: 'test',
+        keyPair: _alice,
       );
       var errorCalled = false;
       server.onError((_) {
@@ -354,7 +361,7 @@ void testErmesSignalingInterfaces() {
     test('onError registers error callback', () async {
       final server = ErmesSignalingServer(
         nostrSignaling: _DummyNostrSignaling(),
-        accountId: 'test',
+        keyPair: _alice,
       );
       var errorCalled = false;
       server.onError((_) {
@@ -366,7 +373,7 @@ void testErmesSignalingInterfaces() {
     test('onClose registers close callback', () async {
       final server = ErmesSignalingServer(
         nostrSignaling: _DummyNostrSignaling(),
-        accountId: 'test',
+        keyPair: _alice,
       );
       var closeCalled = false;
       server.onClose(() {
@@ -378,7 +385,7 @@ void testErmesSignalingInterfaces() {
     test('destroy completes without error', () async {
       final server = ErmesSignalingServer(
         nostrSignaling: _DummyNostrSignaling(),
-        accountId: 'test',
+        keyPair: _alice,
       );
       await server.destroy();
     });
@@ -386,7 +393,7 @@ void testErmesSignalingInterfaces() {
     test('destroy is idempotent', () async {
       final server = ErmesSignalingServer(
         nostrSignaling: _DummyNostrSignaling(),
-        accountId: 'test',
+        keyPair: _alice,
       );
       await server.destroy();
       await server.destroy();
@@ -395,7 +402,7 @@ void testErmesSignalingInterfaces() {
     test('defaults maxDedupRecords when it is not supplied', () {
       final server = ErmesSignalingServer(
         nostrSignaling: _DummyNostrSignaling(),
-        accountId: 'test-account',
+        keyPair: _alice,
       );
       expect(server.maxDedupRecords, equals(defaultMaxDedupRecords));
     });
@@ -413,7 +420,8 @@ class _DummyNostrSignaling extends INostrSignaling {
   bool isConnected() => false;
 
   @override
-  Future<String> publish(List<int> data) async => 'dummy-event-id';
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async =>
+      'dummy-event-id';
 
   @override
   Future<String> subscribe(
@@ -424,7 +432,8 @@ class _DummyNostrSignaling extends INostrSignaling {
       'dummy-sub-id';
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async => [];
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
+      NostrEventPayload(id: id, data: []);
 
   @override
   Future<void> unsubscribe(NostrUserId id) async {}
@@ -463,12 +472,12 @@ class _InMemoryNostrSignaling extends INostrSignaling {
   Future<void> destroy() async {}
 
   @override
-  Future<String> publish(List<int> data) async {
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async {
     _store[_accountId] = data;
     for (final entry in _subscriptions.entries) {
       if (entry.key == _accountId || entry.key == '*') {
         for (final sub in entry.value) {
-          sub.onEvent('', data);
+          sub.onEvent(_accountId, data, author: _accountId);
         }
       }
     }
@@ -476,8 +485,8 @@ class _InMemoryNostrSignaling extends INostrSignaling {
   }
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async =>
-      _store[id] ?? [];
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
+      NostrEventPayload(id: id, data: _store[id] ?? []);
 
   @override
   Future<String> subscribe(
@@ -507,6 +516,7 @@ class _Subscription {
 /// Helper to create a test signal with specified fields and defaults for
 /// the remaining required parameters.
 ISignalErmes _testSignal({
+  String idSignaling = 'test-peer',
   String publicKey = '',
   String ipv6 = '',
   String ipv6Port = '',
@@ -517,7 +527,7 @@ ISignalErmes _testSignal({
   int epochTimestampExpireConversation = 9999999999,
 }) =>
     SignalErmes(
-      idSignaling: 'test-peer',
+      idSignaling: idSignaling,
       publicKey: publicKey,
       ipv6: ipv6,
       ipv6Port: ipv6Port,
@@ -535,27 +545,28 @@ void testErmesSignalingServerSignalFlow() {
       final subs = <String, List<_Subscription>>{};
 
       final server = ErmesSignalingServer(
-        nostrSignaling: _InMemoryNostrSignaling('alice', store, subs),
-        accountId: 'alice',
+        nostrSignaling: _InMemoryNostrSignaling(_aliceId, store, subs),
+        keyPair: _alice,
       );
       try {
         ISignalErmes? receivedSignal;
         server.onSignal((data) {
           receivedSignal = data;
-        }, 'bob');
+        }, _bobId);
 
         final signal = _testSignal(
+          idSignaling: _bobId,
           publicKey: 'bob-pk',
           ipv4: '10.0.0.1',
           ipv4Port: '9000',
         );
 
         final bob = ErmesSignalingServer(
-          nostrSignaling: _InMemoryNostrSignaling('bob', store, subs),
-          accountId: 'bob',
+          nostrSignaling: _InMemoryNostrSignaling(_bobId, store, subs),
+          keyPair: _bob,
         );
         try {
-          await bob.setSignal(signal, 'alice');
+          await bob.setSignal(signal, _aliceId);
           await Future<void>.delayed(const Duration(milliseconds: 10));
 
           expect(receivedSignal, isNotNull);
@@ -574,21 +585,22 @@ void testErmesSignalingServerSignalFlow() {
       final subs = <String, List<_Subscription>>{};
 
       final server = ErmesSignalingServer(
-        nostrSignaling: _InMemoryNostrSignaling('alice', store, subs),
-        accountId: 'alice',
+        nostrSignaling: _InMemoryNostrSignaling(_aliceId, store, subs),
+        keyPair: _alice,
       );
       try {
         final receivedSignals = <ISignalErmes>[];
         server.onSignal(receivedSignals.add);
 
         final signal = _testSignal(
+          idSignaling: _aliceId,
           publicKey: 'local-pk',
           ipv4: '10.0.0.1',
           ipv4Port: '9000',
         );
 
-        await server.setSignal(signal, 'bob');
-        // setSignal → _notifySignal(signal, 'bob') → null callback invoked
+        await server.setSignal(signal, _bobId);
+        // setSignal → _notifySignal(signal, _bobId) → null callback invoked
 
         expect(receivedSignals, hasLength(1));
         expect(receivedSignals.first.publicKey, equals('local-pk'));
@@ -602,24 +614,25 @@ void testErmesSignalingServerSignalFlow() {
       final subs = <String, List<_Subscription>>{};
 
       final server = ErmesSignalingServer(
-        nostrSignaling: _InMemoryNostrSignaling('alice', store, subs),
-        accountId: 'alice',
+        nostrSignaling: _InMemoryNostrSignaling(_aliceId, store, subs),
+        keyPair: _alice,
       );
       try {
         final signal = _testSignal(
+          idSignaling: _bobId,
           publicKey: 'bob-pk',
           ipv4: '10.0.0.1',
           ipv4Port: '9000',
         );
 
         final bob = ErmesSignalingServer(
-          nostrSignaling: _InMemoryNostrSignaling('bob', store, subs),
-          accountId: 'bob',
+          nostrSignaling: _InMemoryNostrSignaling(_bobId, store, subs),
+          keyPair: _bob,
         );
         try {
-          await bob.setSignal(signal, 'alice');
+          await bob.setSignal(signal, _aliceId);
 
-          final retrieved = await server.getSignal('bob', forceRefresh: true);
+          final retrieved = await server.getSignal(_bobId, forceRefresh: true);
           expect(retrieved.publicKey, equals('bob-pk'));
         } finally {
           await bob.destroy();
@@ -635,25 +648,26 @@ void testErmesSignalingServerSignalFlow() {
       final subs = <String, List<_Subscription>>{};
 
       final alice = ErmesSignalingServer(
-        nostrSignaling: _InMemoryNostrSignaling('alice', store, subs),
-        accountId: 'alice',
+        nostrSignaling: _InMemoryNostrSignaling(_aliceId, store, subs),
+        keyPair: _alice,
       );
       final bob = ErmesSignalingServer(
-        nostrSignaling: _InMemoryNostrSignaling('bob', store, subs),
-        accountId: 'bob',
+        nostrSignaling: _InMemoryNostrSignaling(_bobId, store, subs),
+        keyPair: _bob,
       );
       try {
         ISignalErmes? aliceReceived;
         alice.onSignal((data) {
           aliceReceived = data;
-        }, 'bob');
+        }, _bobId);
 
         final bobSignal = _testSignal(
+          idSignaling: _bobId,
           publicKey: 'bob-pk',
           ipv4: '10.0.0.2',
           ipv4Port: '9001',
         );
-        await bob.setSignal(bobSignal, 'alice');
+        await bob.setSignal(bobSignal, _aliceId);
         await Future<void>.delayed(const Duration(milliseconds: 10));
 
         expect(aliceReceived, isNotNull);
@@ -662,14 +676,15 @@ void testErmesSignalingServerSignalFlow() {
         ISignalErmes? bobReceived;
         bob.onSignal((data) {
           bobReceived = data;
-        }, 'alice');
+        }, _aliceId);
 
         final aliceSignal = _testSignal(
+          idSignaling: _aliceId,
           publicKey: 'alice-pk',
           ipv4: '10.0.0.1',
           ipv4Port: '9000',
         );
-        await alice.setSignal(aliceSignal, 'bob');
+        await alice.setSignal(aliceSignal, _bobId);
         await Future<void>.delayed(const Duration(milliseconds: 10));
 
         expect(bobReceived, isNotNull);
@@ -685,38 +700,40 @@ void testErmesSignalingServerSignalFlow() {
       final subs = <String, List<_Subscription>>{};
 
       final server = ErmesSignalingServer(
-        nostrSignaling: _InMemoryNostrSignaling('alice', store, subs),
-        accountId: 'alice',
+        nostrSignaling: _InMemoryNostrSignaling(_aliceId, store, subs),
+        keyPair: _alice,
       );
       try {
         final signal = _testSignal(
+          idSignaling: _bobId,
           publicKey: 'bob-pk',
           ipv4: '10.0.0.1',
           ipv4Port: '9000',
         );
 
         final bob = ErmesSignalingServer(
-          nostrSignaling: _InMemoryNostrSignaling('bob', store, subs),
-          accountId: 'bob',
+          nostrSignaling: _InMemoryNostrSignaling(_bobId, store, subs),
+          keyPair: _bob,
         );
         try {
-          await bob.setSignal(signal, 'alice');
+          await bob.setSignal(signal, _aliceId);
 
-          final refreshed = await server.getSignal('bob', forceRefresh: true);
+          final refreshed = await server.getSignal(_bobId, forceRefresh: true);
           expect(refreshed.publicKey, equals('bob-pk'));
 
           final changedSignal = _testSignal(
+            idSignaling: _bobId,
             publicKey: 'bob-pk-changed',
             ipv4: '10.0.0.2',
             ipv4Port: '9002',
           );
-          store['bob'] = [];
-          await bob.setSignal(changedSignal, 'alice');
+          store[_bobId] = [];
+          await bob.setSignal(changedSignal, _aliceId);
 
-          final fromRelay = await server.getSignal('bob');
+          final fromRelay = await server.getSignal(_bobId);
           expect(fromRelay.publicKey, equals('bob-pk-changed'));
 
-          final refetched = await server.getSignal('bob', forceRefresh: true);
+          final refetched = await server.getSignal(_bobId, forceRefresh: true);
           expect(refetched.publicKey, equals('bob-pk-changed'));
         } finally {
           await bob.destroy();
@@ -731,7 +748,7 @@ void testErmesSignalingServerSignalFlow() {
 
       final server = ErmesSignalingServer(
         nostrSignaling: throwing,
-        accountId: 'error-peer',
+        keyPair: _alice,
       );
       try {
         var errorCaught = false;
@@ -755,8 +772,8 @@ void testErmesSignalingServerSignalFlow() {
       final subs = <String, List<_Subscription>>{};
 
       final server = ErmesSignalingServer(
-        nostrSignaling: _InMemoryNostrSignaling('alice', store, subs),
-        accountId: 'alice',
+        nostrSignaling: _InMemoryNostrSignaling(_aliceId, store, subs),
+        keyPair: _alice,
       );
       var closeCalled = false;
       server.onClose(() {
@@ -772,23 +789,24 @@ void testErmesSignalingServerSignalFlow() {
       final subs = <String, List<_Subscription>>{};
 
       final server = ErmesSignalingServer(
-        nostrSignaling: _InMemoryNostrSignaling('alice', store, subs),
-        accountId: 'alice',
+        nostrSignaling: _InMemoryNostrSignaling(_aliceId, store, subs),
+        keyPair: _alice,
       );
       try {
         final signal = _testSignal(
+          idSignaling: _bobId,
           publicKey: 'bob-pk',
           ipv4: '10.0.0.1',
           ipv4Port: '9000',
         );
 
         final bob = ErmesSignalingServer(
-          nostrSignaling: _InMemoryNostrSignaling('bob', store, subs),
-          accountId: 'bob',
+          nostrSignaling: _InMemoryNostrSignaling(_bobId, store, subs),
+          keyPair: _bob,
         );
         try {
-          await bob.setSignal(signal, 'alice');
-          final retrieved = await server.getSignal('bob', forceRefresh: true);
+          await bob.setSignal(signal, _aliceId);
+          final retrieved = await server.getSignal(_bobId, forceRefresh: true);
           expect(retrieved.publicKey, equals('bob-pk'));
         } finally {
           await bob.destroy();
@@ -819,10 +837,11 @@ class _ErrorOnRetrieveNostrSignaling extends INostrSignaling {
   Future<void> destroy() async {}
 
   @override
-  Future<String> publish(List<int> data) async => 'err-eid';
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async =>
+      'err-eid';
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async =>
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
       throw Exception('Nostr retrieval failed');
 
   @override

@@ -29,4 +29,5 @@ export 'src/stun/fresh_socket_stun.dart';
 export 'src/stun/stun_discovery.dart';
 export 'src/support/ermes_signal_type.dart';
 export 'src/support/exceptions.dart';
+export 'src/support/signal_author.dart';
 export 'src/support/signal_ermes_raw.dart';

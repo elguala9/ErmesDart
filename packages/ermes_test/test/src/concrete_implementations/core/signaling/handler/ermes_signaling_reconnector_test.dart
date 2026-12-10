@@ -6,6 +6,8 @@ import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
+import '../../../../helpers/test_key_pairs.dart';
+
 /// Minimal real (non-framework-mock) handler whose [clearConnection] always
 /// succeeds — the counterpart to `_TrackingHandler` in
 /// `ermes_test_with_mock`'s reconnector test, which covers the
@@ -78,7 +80,8 @@ class _NoSignalNostrSignaling implements INostrSignaling {
   bool isConnected() => true;
 
   @override
-  Future<String> publish(List<int> data) async => 'event-id';
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async =>
+      'event-id';
 
   @override
   Future<String> subscribe(
@@ -89,14 +92,15 @@ class _NoSignalNostrSignaling implements INostrSignaling {
       'sub-id';
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async => const [];
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
+      NostrEventPayload(id: id, data: const []);
 
   @override
   Future<void> unsubscribe(NostrUserId id) async {}
 }
 
-SignalErmes _validSignal() => SignalErmes(
-      idSignaling: 'test-peer',
+SignalErmes _validSignal(String idSignaling) => SignalErmes(
+      idSignaling: idSignaling,
       publicKey: '',
       ipv6: '',
       ipv6Port: '',
@@ -111,8 +115,8 @@ SignalErmes _validSignal() => SignalErmes(
 /// `getSignal` always succeeds.
 class _AlwaysSignalNostrSignaling extends _NoSignalNostrSignaling {
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async =>
-      utf8.encode(_validSignal().toString());
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
+      NostrEventPayload(id: id, data: utf8.encode(_validSignal(id).toString()));
 }
 
 void testErmesSignalingReconnector() {
@@ -121,7 +125,7 @@ void testErmesSignalingReconnector() {
         'in progress', () async {
       final server = ErmesSignalingServer(
         nostrSignaling: _NoSignalNostrSignaling(),
-        accountId: 'me',
+        keyPair: testKeyPair(0x3e),
       );
       final reconnector = ErmesSignalingReconnector(
         _AlwaysClearsHandler(),
@@ -152,7 +156,7 @@ void testErmesSignalingReconnector() {
         'reconnectAttempts', () async {
       final server = ErmesSignalingServer(
         nostrSignaling: _NoSignalNostrSignaling(),
-        accountId: 'me',
+        keyPair: testKeyPair(0x3e),
       );
       final reconnector = ErmesSignalingReconnector(
         _AlwaysClearsHandler(),
@@ -178,7 +182,7 @@ void testErmesSignalingReconnector() {
         'each successive failed attempt', () async {
       final server = ErmesSignalingServer(
         nostrSignaling: _NoSignalNostrSignaling(),
-        accountId: 'me',
+        keyPair: testKeyPair(0x3e),
       );
       final recordedDelays = <Duration>[];
       final reconnector = ErmesSignalingReconnector(
@@ -207,7 +211,7 @@ void testErmesSignalingReconnector() {
     test('backoff delay never exceeds maxReconnectDelay', () async {
       final server = ErmesSignalingServer(
         nostrSignaling: _NoSignalNostrSignaling(),
-        accountId: 'me',
+        keyPair: testKeyPair(0x3e),
       );
       final recordedDelays = <Duration>[];
       final reconnector = ErmesSignalingReconnector(
@@ -257,7 +261,7 @@ void testErmesSignalingReconnector() {
 class _FlakyThenWorkingServer implements IErmesSignalingServer {
   final ErmesSignalingServer _inner = ErmesSignalingServer(
     nostrSignaling: _AlwaysSignalNostrSignaling(),
-    accountId: 'me',
+    keyPair: testKeyPair(0x3e),
   );
   var _calls = 0;
 

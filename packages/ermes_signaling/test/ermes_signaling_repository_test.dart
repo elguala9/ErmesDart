@@ -31,7 +31,7 @@ void main() {
       stunShspHandler = await StunShspHandler.createDefault(ipv6: false);
       server = ErmesSignalingServer(
         nostrSignaling: _DummyNostrSignaling(),
-        accountId: 'test-account',
+        keyPair: NostrKeys.generate(),
       );
       repository = ErmesSignalingRepository(
         server,
@@ -133,7 +133,7 @@ void main() {
       nostr = _ControllableNostrSignaling();
       server = ErmesSignalingServer(
         nostrSignaling: nostr,
-        accountId: 'test-account',
+        keyPair: NostrKeys.generate(),
       );
       repository = ErmesSignalingRepository(
         server,
@@ -211,7 +211,9 @@ class _ControllableNostrSignaling extends _DummyNostrSignaling {
   List<int> retrieveResult = [];
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async => retrieveResult;
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
+      // The controlled signal is authored by its own IdSignaling.
+      NostrEventPayload(id: id, data: retrieveResult, author: 'test-peer');
 }
 
 class _DummyNostrSignaling extends INostrSignaling {
@@ -225,7 +227,8 @@ class _DummyNostrSignaling extends INostrSignaling {
   bool isConnected() => false;
 
   @override
-  Future<String> publish(List<int> data) async => 'dummy-event-id';
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async =>
+      'dummy-event-id';
 
   @override
   Future<String> subscribe(
@@ -236,7 +239,8 @@ class _DummyNostrSignaling extends INostrSignaling {
       'dummy-sub-id';
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async => [];
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
+      NostrEventPayload(id: id, data: []);
 
   @override
   Future<void> unsubscribe(NostrUserId id) async {}

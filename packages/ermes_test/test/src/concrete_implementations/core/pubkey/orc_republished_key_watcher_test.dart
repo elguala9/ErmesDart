@@ -9,6 +9,7 @@ import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/in_memory_signaling.dart';
+import '../../../helpers/test_key_pairs.dart';
 
 const _v4 = ErmesConnectionContext.ipv4;
 const _tick = Duration(milliseconds: 50);
@@ -94,12 +95,12 @@ void _testOverRelay() {
     final subs = <String, List<InMemorySubscription>>{};
     final ke = await ECDHKeyExchangeService.generateNewService();
     final remote = await ECDHKeyExchangeService.generateNewService();
-    final idR = 2001.toRadixString(16).padLeft(64, '0');
+    final idR = testIdSignaling(2001);
     final r = await createInMemoryPeer(
-        accountId: idR, store: store, subscriptions: subs,
+        keyPair: testKeyPairOf(idR), store: store, subscriptions: subs,
         enableEncryption: true, keyExchange: remote);
     final reader = await createInMemoryPeer(
-        accountId: 2002.toRadixString(16).padLeft(64, '0'),
+        keyPair: testKeyPair(2002),
         store: store, subscriptions: subs);
     await r.orc.publishSignal();
     final first = await reader.server.getSignal(idR, forceRefresh: true);

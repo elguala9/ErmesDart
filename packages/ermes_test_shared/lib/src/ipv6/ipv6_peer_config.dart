@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:nostr_signaling/nostr_signaling.dart';
+
 /// Environment-driven settings of one side of the Docker IPv6 test.
 class Ipv6PeerConfig {
   /// Creates a config.
@@ -46,9 +48,23 @@ class Ipv6PeerConfig {
   /// Directory shared by both containers for the signal rendezvous.
   final String sharedDir;
 
-  /// This side's account id.
-  String get selfId => (role == 'a' ? 'a' : 'b') * 64;
+  /// This side's Nostr key pair (public test keys: the IPv6 test never
+  /// reaches a relay). Its public key is the IdSignaling.
+  NostrKeyPair get selfKeyPair => role == 'a'
+      ? NostrKeyPair(
+          privateKey: NostrTestKeys.testPrivateKey1,
+          publicKey: NostrTestKeys.testPublicKey1,
+        )
+      : NostrKeyPair(
+          privateKey: NostrTestKeys.testPrivateKey2,
+          publicKey: NostrTestKeys.testPublicKey2,
+        );
 
-  /// The other side's account id.
-  String get peerId => (role == 'a' ? 'b' : 'a') * 64;
+  /// This side's IdSignaling.
+  String get selfId => selfKeyPair.publicKey;
+
+  /// The other side's IdSignaling.
+  String get peerId => role == 'a'
+      ? NostrTestKeys.testPublicKey2
+      : NostrTestKeys.testPublicKey1;
 }

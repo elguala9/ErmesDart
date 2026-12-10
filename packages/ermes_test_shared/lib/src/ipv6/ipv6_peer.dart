@@ -33,7 +33,7 @@ Future<OrcErmes> createIpv6Orc(Ipv6PeerConfig c) async {
   return OrcErmes(
     signalingServer: ErmesSignalingServer(
       nostrSignaling: Ipv6FileNostr(c.selfId, c.sharedDir),
-      accountId: c.selfId,
+      keyPair: c.selfKeyPair,
     ),
     signalingHandler: handler,
     socketIpv6: socket,

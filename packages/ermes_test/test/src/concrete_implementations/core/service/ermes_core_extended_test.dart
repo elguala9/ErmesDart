@@ -237,7 +237,7 @@ void main() {
 
 ErmesSignalingServer _createDummySignalingServer() => ErmesSignalingServer(
     nostrSignaling: _DummyNostrSignaling(),
-    accountId: 'test-account',
+    keyPair: NostrKeys.generate(),
   );
 
 class _DummyNostrSignaling extends INostrSignaling {
@@ -251,7 +251,8 @@ class _DummyNostrSignaling extends INostrSignaling {
   bool isConnected() => false;
 
   @override
-  Future<String> publish(List<int> data) async => 'dummy-event-id';
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async =>
+      'dummy-event-id';
 
   @override
   Future<String> subscribe(
@@ -262,7 +263,8 @@ class _DummyNostrSignaling extends INostrSignaling {
       'dummy-sub-id';
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async => [];
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
+      NostrEventPayload(id: id, data: []);
 
   @override
   Future<void> unsubscribe(NostrUserId id) async {}

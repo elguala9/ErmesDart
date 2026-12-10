@@ -99,7 +99,7 @@ Future<TestSignalingSetup> createTestSignalingSetup({
 
   final signalingServer = ErmesSignalingServer(
     nostrSignaling: nostrSignaling,
-    accountId: accountId,
+    keyPair: keyPair,
   );
 
   final signalingHandler = ErmesSignalingHandler.create(

@@ -10,6 +10,7 @@ import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/in_memory_signaling.dart';
+import '../../../helpers/test_key_pairs.dart';
 import '../service/version/version_pair.dart';
 
 const _v4 = ErmesConnectionContext.ipv4;
@@ -283,9 +284,9 @@ void _testOrcErmesRotation() {
   group('OrcErmes public-key rotation (RFC 8.6)', () {
     test('republishes a new public key under the same IdSignaling', () async {
       final ke = await ECDHKeyExchangeService.generateNewService();
-      final account = 1001.toRadixString(16).padLeft(64, '0');
+      final account = testIdSignaling(1001);
       final peer = await createInMemoryPeer(
-        accountId: account,
+        keyPair: testKeyPairOf(account),
         store: {},
         subscriptions: {},
         enableEncryption: true,
@@ -302,9 +303,9 @@ void _testOrcErmesRotation() {
     });
 
     test('rotation is a no-op without encryption', () async {
-      final account = 1002.toRadixString(16).padLeft(64, '0');
+      final account = testIdSignaling(1002);
       final peer = await createInMemoryPeer(
-          accountId: account, store: {}, subscriptions: {});
+          keyPair: testKeyPairOf(account), store: {}, subscriptions: {});
       await peer.orc.rotatePublicKey();
       await expectLater(
           peer.server.getSignal(account, forceRefresh: true),
@@ -317,12 +318,12 @@ void _testOrcErmesRotation() {
       final subs = <String, List<InMemorySubscription>>{};
       final ke = await ECDHKeyExchangeService.generateNewService();
       final remote = await ECDHKeyExchangeService.generateNewService();
-      final idR = 1003.toRadixString(16).padLeft(64, '0');
+      final idR = testIdSignaling(1003);
       final r = await createInMemoryPeer(
-          accountId: idR, store: store, subscriptions: subs,
+          keyPair: testKeyPairOf(idR), store: store, subscriptions: subs,
           enableEncryption: true, keyExchange: remote);
       final reader = await createInMemoryPeer(
-          accountId: 1004.toRadixString(16).padLeft(64, '0'),
+          keyPair: testKeyPair(1004),
           store: store, subscriptions: subs);
       await r.orc.publishSignal();
       final first = await reader.server.getSignal(idR, forceRefresh: true);

@@ -7,6 +7,7 @@ import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 
 import '../helpers/in_memory_signaling.dart';
+import '../helpers/test_key_pairs.dart';
 import '../helpers/test_signaling_helper.dart';
 
 /// Instance di un peer nel framework di test multi-peer
@@ -175,7 +176,7 @@ class MultiPeerTestFramework {
       final idHandler = IdHandlerServiceFactory.createDefault();
 
       final peer = await createInMemoryPeer(
-        accountId: accountId,
+        keyPair: testKeyPairOf(accountId),
         store: _inMemoryStore!,
         subscriptions: _inMemorySubscriptions!,
       );
@@ -195,11 +196,8 @@ class MultiPeerTestFramework {
     }
   }
 
-  /// Generates a 64-char hex account ID from an integer.
-  String _makeHexAccountId(int value) {
-    final hex = value.toRadixString(16);
-    return hex.padLeft(64, '0');
-  }
+  /// The IdSignaling (Nostr public key) of test peer [value].
+  String _makeHexAccountId(int value) => testIdSignaling(value + 1);
 
   /// Connette due peer via scambio di segnali.
   ///

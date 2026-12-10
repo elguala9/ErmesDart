@@ -33,7 +33,8 @@ class _FakeNostrSignaling implements INostrSignaling {
   bool isConnected() => true;
 
   @override
-  Future<String> publish(List<int> data) async => 'fake-event-id';
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async =>
+      'fake-event-id';
 
   @override
   Future<String> subscribe(
@@ -44,7 +45,9 @@ class _FakeNostrSignaling implements INostrSignaling {
       'fake-sub-id';
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async => _signalBytes;
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
+      // The pre-configured signal is authored by its own IdSignaling.
+      NostrEventPayload(id: id, data: _signalBytes, author: 'test-peer');
 
   @override
   Future<void> unsubscribe(NostrUserId id) async {}
@@ -142,7 +145,7 @@ void main() {
 
       server = ErmesSignalingServer(
         nostrSignaling: fakeSignaling,
-        accountId: 'test-account',
+        keyPair: NostrKeys.generate(),
       );
 
       // Inject an instant delay so the exponential backoff between attempts

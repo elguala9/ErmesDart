@@ -5,6 +5,11 @@ import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
 import '../../../../helpers/in_memory_signaling.dart';
+import '../../../../helpers/test_key_pairs.dart';
+
+final String _me = testIdSignaling(0x3e);
+final String _peerA = testIdSignaling(0xa);
+final String _peerB = testIdSignaling(0xb);
 
 /// A real (non-mock) [InMemoryNostrSignaling] that fails to unsubscribe a
 /// specific peer, used to exercise the resilience of [unsubscribeAll].
@@ -34,7 +39,7 @@ class _FlakyUnsubscribeNostrSignaling extends InMemoryNostrSignaling {
 final int _nowEpoch = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
 
 SignalErmes _signalAt(int startOffsetSeconds) => SignalErmes(
-      idSignaling: 'test-peer',
+      idSignaling: _peerA,
       publicKey: 'pk',
       ipv6: '',
       ipv6Port: '',
@@ -57,7 +62,7 @@ void testErmesSignalingServerSubscriptions() {
       subs = {};
       listeners = ErmesSignalingServerListeners();
       subscriptions = ErmesSignalingServerSubscriptions(
-        nostrSignaling: InMemoryNostrSignaling('me', store, subs),
+        nostrSignaling: InMemoryNostrSignaling(_me, store, subs),
         listeners: listeners,
         maxDedupRecords: 10,
       );
@@ -65,27 +70,27 @@ void testErmesSignalingServerSubscriptions() {
 
     group('subscribeToPeer', () {
       test('registers the peer as subscribed', () {
-        subscriptions.subscribeToPeer('peer-a');
-        expect(subscriptions.subscribedPeers, contains('peer-a'));
-        expect(subscriptions.eventCallbacks.containsKey('peer-a'), isTrue);
+        subscriptions.subscribeToPeer(_peerA);
+        expect(subscriptions.subscribedPeers, contains(_peerA));
+        expect(subscriptions.eventCallbacks.containsKey(_peerA), isTrue);
       });
 
       test('is idempotent: a second call for the same peer does not '
           'create a duplicate subscription', () {
         subscriptions
-          ..subscribeToPeer('peer-a')
-          ..subscribeToPeer('peer-a');
-        expect(subs['peer-a'], hasLength(1));
+          ..subscribeToPeer(_peerA)
+          ..subscribeToPeer(_peerA);
+        expect(subs[_peerA], hasLength(1));
         expect(subscriptions.subscribedPeers, hasLength(1));
       });
 
       test('supports subscribing to multiple independent peers', () {
         subscriptions
-          ..subscribeToPeer('peer-a')
-          ..subscribeToPeer('peer-b');
+          ..subscribeToPeer(_peerA)
+          ..subscribeToPeer(_peerB);
         expect(
           subscriptions.subscribedPeers,
-          unorderedEquals(['peer-a', 'peer-b']),
+          unorderedEquals([_peerA, _peerB]),
         );
       });
     });
@@ -94,17 +99,17 @@ void testErmesSignalingServerSubscriptions() {
       test('a valid published signal is cached and forwarded to the '
           'sender-specific listener', () {
         ISignalErmes? received;
-        listeners.onSignal((s) => received = s, 'peer-a');
-        subscriptions.subscribeToPeer('peer-a');
+        listeners.onSignal((s) => received = s, _peerA);
+        subscriptions.subscribeToPeer(_peerA);
 
         final signal = _signalAt(100);
-        InMemoryNostrSignaling('peer-a', store, subs).publish(
+        InMemoryNostrSignaling(_peerA, store, subs).publish(
           utf8.encode(signal.toString()),
         );
 
         expect(
           subscriptions
-              .cachedSignals['peer-a']?.epochTimestampStartConversation,
+              .cachedSignals[_peerA]?.epochTimestampStartConversation,
           equals(_nowEpoch + 100),
         );
         expect(
@@ -117,48 +122,48 @@ void testErmesSignalingServerSubscriptions() {
           'cached', () {
         final errors = <Object>[];
         listeners.onError(errors.add);
-        subscriptions.subscribeToPeer('peer-a');
+        subscriptions.subscribeToPeer(_peerA);
 
-        InMemoryNostrSignaling('peer-a', store, subs).publish(<int>[]);
+        InMemoryNostrSignaling(_peerA, store, subs).publish(<int>[]);
 
         expect(errors, hasLength(1));
-        expect(subscriptions.cachedSignals.containsKey('peer-a'), isFalse);
+        expect(subscriptions.cachedSignals.containsKey(_peerA), isFalse);
       });
 
       test('a newer signal (higher start timestamp) overwrites the cache',
           () {
-        subscriptions.subscribeToPeer('peer-a');
-        InMemoryNostrSignaling('peer-a', store, subs)
+        subscriptions.subscribeToPeer(_peerA);
+        InMemoryNostrSignaling(_peerA, store, subs)
           ..publish(utf8.encode(_signalAt(100).toString()))
           ..publish(utf8.encode(_signalAt(150).toString()));
 
         expect(
           subscriptions
-              .cachedSignals['peer-a']?.epochTimestampStartConversation,
+              .cachedSignals[_peerA]?.epochTimestampStartConversation,
           equals(_nowEpoch + 150),
         );
       });
 
       test('an older signal (lower start timestamp) never regresses the '
           'cache', () {
-        subscriptions.subscribeToPeer('peer-a');
-        InMemoryNostrSignaling('peer-a', store, subs)
+        subscriptions.subscribeToPeer(_peerA);
+        InMemoryNostrSignaling(_peerA, store, subs)
           ..publish(utf8.encode(_signalAt(150).toString()))
           ..publish(utf8.encode(_signalAt(50).toString()));
 
         expect(
           subscriptions
-              .cachedSignals['peer-a']?.epochTimestampStartConversation,
+              .cachedSignals[_peerA]?.epochTimestampStartConversation,
           equals(_nowEpoch + 150),
         );
       });
 
       test('an event for a peer with no registered listener is still '
           'cached but triggers no callback', () {
-        subscriptions.subscribeToPeer('peer-a');
-        InMemoryNostrSignaling('peer-a', store, subs)
+        subscriptions.subscribeToPeer(_peerA);
+        InMemoryNostrSignaling(_peerA, store, subs)
             .publish(utf8.encode(_signalAt(100).toString()));
-        expect(subscriptions.cachedSignals.containsKey('peer-a'), isTrue);
+        expect(subscriptions.cachedSignals.containsKey(_peerA), isTrue);
       });
     });
 
@@ -170,34 +175,34 @@ void testErmesSignalingServerSubscriptions() {
 
       test('unsubscribes every previously subscribed peer', () async {
         subscriptions
-          ..subscribeToPeer('peer-a')
-          ..subscribeToPeer('peer-b');
+          ..subscribeToPeer(_peerA)
+          ..subscribeToPeer(_peerB);
         await subscriptions.unsubscribeAll();
-        expect(subs['peer-a'], isNull);
-        expect(subs['peer-b'], isNull);
+        expect(subs[_peerA], isNull);
+        expect(subs[_peerB], isNull);
       });
 
       test('swallows an exception from an individual unsubscribe call '
           'and still attempts the remaining peers', () async {
         final flaky = ErmesSignalingServerSubscriptions(
           nostrSignaling:
-              _FlakyUnsubscribeNostrSignaling('me', store, subs, 'peer-a'),
+              _FlakyUnsubscribeNostrSignaling(_me, store, subs, _peerA),
           listeners: listeners,
           maxDedupRecords: 10,
         )
-          ..subscribeToPeer('peer-a')
-          ..subscribeToPeer('peer-b');
+          ..subscribeToPeer(_peerA)
+          ..subscribeToPeer(_peerB);
 
         await expectLater(flaky.unsubscribeAll(), completes);
-        expect(subs['peer-b'], isNull);
+        expect(subs[_peerB], isNull);
       });
     });
 
     group('clear', () {
       test('removes cached signals, subscribed peers and event callbacks',
           () {
-        subscriptions.subscribeToPeer('peer-a');
-        InMemoryNostrSignaling('peer-a', store, subs)
+        subscriptions.subscribeToPeer(_peerA);
+        InMemoryNostrSignaling(_peerA, store, subs)
             .publish(utf8.encode(_signalAt(100).toString()));
 
         subscriptions.clear();

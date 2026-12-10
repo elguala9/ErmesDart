@@ -95,7 +95,6 @@ void testInjectionOrcErmes() {
       final orc = await initializeErmes(
         key: key,
         keyPair: keyPair,
-        accountId: keyPair.publicKey,
         initializeStunShsp: true,
         stunHost: '203.0.113.1',
         stunPort: 3478,
@@ -122,7 +121,6 @@ void testInjectionOrcErmes() {
       orc = await OrcErmesInitFactory.create(
         key: key,
         keyPair: keyPair,
-        accountId: keyPair.publicKey,
         connectSignaling: false,
       );
     });
@@ -157,7 +155,6 @@ Future<IOrcErmes<BookData>> _initialize(String key) async {
   return initializeErmes(
     key: key,
     keyPair: keyPair,
-    accountId: keyPair.publicKey,
     initializeStunShsp: true,
   );
 }

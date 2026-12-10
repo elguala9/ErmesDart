@@ -1,4 +1,3 @@
-import 'package:iermes/iermes.dart';
 import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:singleton_manager/singleton_manager.dart';
 
@@ -25,7 +24,6 @@ int _factoryCallCount = 0;
 Future<ErmesSignalingServer> ermesSignalingServerFromKeys({
   required String pubkey,
   required String privkey,
-  required IdAccountType accountId,
   List<String> relayUrls = const ['wss://relay.damus.io'],
   bool useCompression = false,
   int maxDedupRecords = defaultMaxDedupRecords,
@@ -43,27 +41,30 @@ Future<ErmesSignalingServer> ermesSignalingServerFromKeys({
   );
   return ErmesSignalingServer(
     nostrSignaling: nostrSignaling,
-    accountId: accountId,
+    keyPair: keyPair,
     maxDedupRecords: maxDedupRecords,
   );
 }
 
-/// Creates a signaling server from a [NostrConfig] JSON file on disk.
+/// Creates a signaling server from a [NostrConfig] JSON file on disk. The
+/// IdSignaling is the public key of the configured key pair.
 Future<ErmesSignalingServer> ermesSignalingServerFromConfig({
-  required IdAccountType accountId,
   String configPath = NostrConfig.defaultConfigPath,
   bool useCompression = false,
   int maxDedupRecords = defaultMaxDedupRecords,
 }) async {
-  final nostrSignaling = await _registerAndConnect(
-    NostrSignalingInjection(
-      configPath: configPath,
-      useCompression: useCompression,
-    ),
+  final injection = NostrSignalingInjection(
+    configPath: configPath,
+    useCompression: useCompression,
   );
+  final nostrSignaling = await _registerAndConnect(injection);
+  final keyPair = injection.keyPair;
+  if (keyPair == null) {
+    throw StateError('No Nostr key pair in $configPath');
+  }
   return ErmesSignalingServer(
     nostrSignaling: nostrSignaling,
-    accountId: accountId,
+    keyPair: keyPair,
     maxDedupRecords: maxDedupRecords,
   );
 }

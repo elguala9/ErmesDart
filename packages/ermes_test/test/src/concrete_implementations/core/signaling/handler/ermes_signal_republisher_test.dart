@@ -4,6 +4,7 @@ import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
 import '../../../../helpers/in_memory_signaling.dart';
+import '../../../../helpers/test_key_pairs.dart';
 
 /// Real handler whose advertised port can be moved, simulating NAT rebinding.
 class _MovableHandler extends LocalhostSignalingHandler {
@@ -42,7 +43,7 @@ void main() {
 
 void testErmesSignalRepublisher() {
   group('ErmesSignalRepublisher', () {
-    final id = '1'.padLeft(64, '0');
+    final id = testIdSignaling(1);
     late Map<String, List<int>> store;
     late _MovableHandler handler;
     late IErmesSignalingServer server;
@@ -59,7 +60,7 @@ void testErmesSignalRepublisher() {
     setUp(() async {
       store = {};
       final peer = await createInMemoryPeer(
-        accountId: id,
+        keyPair: testKeyPairOf(id),
         store: store,
         subscriptions: {},
       );

@@ -4,6 +4,7 @@ import 'package:iermes/iermes.dart';
 import 'package:nostr_signaling/nostr_signaling.dart';
 
 import '../support/ermes_signal_type.dart';
+import '../support/signal_author.dart';
 import 'ermes_signaling_server_listeners.dart';
 
 /// Manages per-peer Nostr subscriptions and caches their latest signals.
@@ -39,8 +40,8 @@ class ErmesSignalingServerSubscriptions {
       return;
     }
     subscribedPeers.add(from);
-    final ec = EventCallback(
-      (id, data) => _handleEvent(from, data),
+    final ec = EventCallback.listeners(
+      listeners: [(e) => _handleEvent(from, e.data, e.author)],
       maxRecords: maxDedupRecords,
     );
     eventCallbacks[from] = ec;
@@ -48,11 +49,15 @@ class ErmesSignalingServerSubscriptions {
   }
 
   /// Decodes an incoming event into a signal, caches it and notifies
-  /// listeners; reports decoding failures as errors.
-  void _handleEvent(IdAccountType from, List<int> data) {
+  /// listeners; reports decoding failures and signals whose IdSignaling is
+  /// not the event [author] as errors, without caching them.
+  void _handleEvent(IdAccountType from, List<int> data, NostrUserId author) {
     try {
       final signalString = utf8.decode(data);
-      final signal = SignalErmes.fromString(signalString);
+      final signal = requireSignalAuthor(
+        SignalErmes.fromString(signalString),
+        author,
+      );
       final cached = cachedSignals[from];
       // Never regress the cache: with several relays subscribed, one can
       // replay an event older than the newest already received.

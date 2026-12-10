@@ -24,7 +24,7 @@ class Ipv6FileNostr extends INostrSignaling {
   Future<void> destroy() async {}
 
   @override
-  Future<String> publish(List<int> data) async {
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async {
     final tmp = File('$_dir/.$_account.tmp');
     await tmp.writeAsBytes(data, flush: true);
     await tmp.rename('$_dir/$_account');
@@ -32,9 +32,12 @@ class Ipv6FileNostr extends INostrSignaling {
   }
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async {
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async {
     final file = File('$_dir/$id');
-    return file.existsSync() ? file.readAsBytes() : <int>[];
+    if (!file.existsSync()) {
+      return null;
+    }
+    return NostrEventPayload(id: id, data: await file.readAsBytes());
   }
 
   @override

@@ -11,6 +11,7 @@ import 'package:test/test.dart';
 
 import '../../../helpers/dual_stack_hosts.dart';
 import '../../../helpers/test_helpers.dart';
+import '../../../helpers/test_key_pairs.dart';
 
 void main() {
   testOrcLossRecovery();
@@ -83,7 +84,7 @@ Future<DualHost> _host(String id, Map<String, List<int>> store, int adv) async {
   final orc = OrcErmes(
     signalingServer: ErmesSignalingServer(
       nostrSignaling: DualMemoryNostr(id, store),
-      accountId: id,
+      keyPair: testKeyPairOf(id),
     ),
     signalingHandler: handler,
     socket: socket,

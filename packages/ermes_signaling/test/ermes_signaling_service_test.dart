@@ -74,7 +74,7 @@ Future<_SignalingStack> _createStack() async {
 
   final server = ErmesSignalingServer(
     nostrSignaling: nostrSignaling,
-    accountId: accountId,
+    keyPair: keyPair,
   );
 
   final handler = ErmesSignalingHandler.create(

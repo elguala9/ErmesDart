@@ -15,7 +15,6 @@ Future<IOrcErmes<BookData>> initializeErmes({
   String key = 'default',
   NostrKeyPair? keyPair,
   List<String>? relayUrls,
-  IdAccountType? accountId,
   IKeyExchange? keyExchange,
   bool useCompression = false,
   bool initializeStunShsp = false,
@@ -31,7 +30,6 @@ Future<IOrcErmes<BookData>> initializeErmes({
   await ErmesInjector(
     keyPair: keyPair,
     relayUrls: relayUrls,
-    accountId: accountId,
     keyExchange: keyExchange,
     useCompression: useCompression,
     initializeStunShsp: initializeStunShsp,

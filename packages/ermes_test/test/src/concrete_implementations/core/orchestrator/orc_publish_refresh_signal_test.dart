@@ -6,9 +6,10 @@ import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/in_memory_signaling.dart';
+import '../../../helpers/test_key_pairs.dart';
 
 /// 64-char hex account id (compatible with `ErmesIdValidator`).
-String _hexAccountId(int value) => value.toRadixString(16).padLeft(64, '0');
+String _hexAccountId(int value) => testIdSignaling(value);
 
 void main() {
   setUpAll(registerErmesStorageHandlers);
@@ -29,7 +30,7 @@ void testPublishSignal() {
       subs = {};
       accountId = _hexAccountId(1);
       final peer = await createInMemoryPeer(
-        accountId: accountId,
+        keyPair: testKeyPairOf(accountId),
         store: store,
         subscriptions: subs,
       );
@@ -78,7 +79,7 @@ void testPublishSignal() {
       () async {
         final badAccountId = _hexAccountId(2);
         final peer = await createInMemoryPeer(
-          accountId: badAccountId,
+          keyPair: testKeyPairOf(badAccountId),
           store: store,
           subscriptions: subs,
           enableEncryption: true,
@@ -109,12 +110,12 @@ void testRefreshSocket() {
       accountIdB = _hexAccountId(11);
 
       final peerA = await createInMemoryPeer(
-        accountId: accountIdA,
+        keyPair: testKeyPairOf(accountIdA),
         store: store,
         subscriptions: subs,
       );
       final peerB = await createInMemoryPeer(
-        accountId: accountIdB,
+        keyPair: testKeyPairOf(accountIdB),
         store: store,
         subscriptions: subs,
       );
@@ -143,7 +144,7 @@ void testRefreshSocket() {
       () async {
         final badAccountId = _hexAccountId(12);
         final peer = await createInMemoryPeer(
-          accountId: badAccountId,
+          keyPair: testKeyPairOf(badAccountId),
           store: store,
           subscriptions: subs,
           enableEncryption: true,
@@ -249,7 +250,7 @@ void testRefreshSocket() {
 
           final accountIdC = _hexAccountId(13);
           final peerC = await createInMemoryPeer(
-            accountId: accountIdC,
+            keyPair: testKeyPairOf(accountIdC),
             store: store,
             subscriptions: subs,
           );
@@ -361,7 +362,7 @@ void testRefreshSocket() {
         () async {
           final accountIdC = _hexAccountId(14);
           final peerC = await createInMemoryPeer(
-            accountId: accountIdC,
+            keyPair: testKeyPairOf(accountIdC),
             store: store,
             subscriptions: subs,
           );
@@ -404,7 +405,7 @@ void testRefreshSocket() {
         () async {
           final accountIdD = _hexAccountId(15);
           final peerD = await createInMemoryPeer(
-            accountId: accountIdD,
+            keyPair: testKeyPairOf(accountIdD),
             store: store,
             subscriptions: subs,
           );

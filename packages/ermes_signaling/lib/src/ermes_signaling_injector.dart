@@ -19,21 +19,19 @@ import 'main_injection.dart';
 /// On top of the classes carrying a generated `dependencyInjectionFactory`, it
 /// supplies the inputs that graph resolves but does not own: the Nostr
 /// [INostrSignaling] client (built from [keyPair]/[relayUrls]/
-/// [useCompression] via `NostrSignalingInjection`), this peer's
-/// [IdAccountType], and — when [initializeStunShsp] is true — the STUN/SHSP
+/// [useCompression] via `NostrSignalingInjection`; its public key is this
+/// peer's IdSignaling), and — when [initializeStunShsp] is true — the STUN/SHSP
 /// stack that [ErmesSignalingHandler] resolves under the `ipv4` subkey.
 ///
 /// Use [registerAllSingletonsErmesSignalingAsync] — the sync variant cannot
 /// generate a key pair, register the Nostr client, or open the relay
 /// connection.
 class ErmesSignalingInjector with MainInjectionErmesSignalingMixin {
-  /// Creates an injector, optionally reusing an existing [keyPair] and
-  /// [accountId], and controlling whether the STUN/SHSP stack and the relay
+  /// Creates an injector, optionally reusing an existing [keyPair], and controlling whether the STUN/SHSP stack and the relay
   /// WebSockets are set up eagerly.
   const ErmesSignalingInjector({
     this.keyPair,
     this.relayUrls,
-    this.accountId,
     this.useCompression = false,
     this.initializeStunShsp = false,
     this.connectSignaling = false,
@@ -45,10 +43,6 @@ class ErmesSignalingInjector with MainInjectionErmesSignalingMixin {
 
   /// Relay WebSocket URLs to publish and subscribe signals through.
   final List<String>? relayUrls;
-
-  /// This peer's account identifier. Defaults to the key pair's public key
-  /// when null.
-  final IdAccountType? accountId;
 
   /// Whether signal payloads are gzip-compressed.
   final bool useCompression;
@@ -131,11 +125,6 @@ class ErmesSignalingInjector with MainInjectionErmesSignalingMixin {
       relayUrls: relayUrls,
       useCompression: useCompression,
     ).registerAllSingletonsNostrSignalingAsync(key: key);
-
-    RegistryManager.instance.setInstance<IdAccountType>(
-      accountId ?? resolvedKeyPair.publicKey,
-      key: key,
-    );
 
     if (connectSignaling) {
       await RegistryManager.instance

@@ -42,7 +42,6 @@ class NatConfig {
     required this.selfPubkey,
     required this.selfPrivkey,
     required this.peerPubkey,
-    required this.accountId,
     required this.stunHost,
     required this.stunPort,
     required this.relayUrls,
@@ -92,9 +91,6 @@ class NatConfig {
       selfPubkey: pubkey,
       selfPrivkey: privkey,
       peerPubkey: peer,
-      accountId: env['ACCOUNT_ID']?.isNotEmpty ?? false
-          ? env['ACCOUNT_ID']!
-          : pubkey,
       stunHost: stunHost,
       stunPort: stunPort,
       relayUrls: relays,
@@ -114,9 +110,6 @@ class NatConfig {
   /// The remote peer's Nostr public key.
   final String peerPubkey;
 
-  /// Account identifier used for signaling/book lookups.
-  final String accountId;
-
   /// Hostname of the STUN server.
   final String stunHost;
 
@@ -133,7 +126,6 @@ class NatConfig {
   DockerErmesConfig toDockerConfig() => DockerErmesConfig(
     pubkey: selfPubkey,
     privkey: selfPrivkey,
-    accountId: accountId,
     stunHost: stunHost,
     stunPort: stunPort,
     shspPort: shspPort,

@@ -11,6 +11,7 @@ import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/test_helpers.dart';
+import '../../../helpers/test_key_pairs.dart';
 
 /// In-memory Nostr signaling that shares signal data between
 /// multiple instances via a common [Map].
@@ -33,14 +34,14 @@ class _SharedMemoryNostrSignaling extends INostrSignaling {
   Future<void> destroy() async {}
 
   @override
-  Future<String> publish(List<int> data) async {
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async {
     _store[_accountId] = data;
     return 'fake-event-id';
   }
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async =>
-      _store[id] ?? [];
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
+      NostrEventPayload(id: id, data: _store[id] ?? []);
 
   @override
   Future<String> subscribe(
@@ -103,10 +104,8 @@ void testOrcErmesFullFlow() {
     late RawDatagramSocket rawA;
     late RawDatagramSocket rawB;
 
-    const peerAId =
-        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-    const peerBId =
-        'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+    final peerAId = testIdSignaling(0xaa);
+    final peerBId = testIdSignaling(0xbb);
 
     setUpAll(() async {
       registerErmesStorageHandlers();
@@ -155,11 +154,11 @@ void testOrcErmesFullFlow() {
 
       final serverA = ErmesSignalingServer(
         nostrSignaling: sigA,
-        accountId: peerAId,
+        keyPair: testKeyPairOf(peerAId),
       );
       final serverB = ErmesSignalingServer(
         nostrSignaling: sigB,
-        accountId: peerBId,
+        keyPair: testKeyPairOf(peerBId),
       );
 
       orcA = OrcErmes(

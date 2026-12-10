@@ -10,6 +10,8 @@ import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
+import '../helpers/test_key_pairs.dart';
+
 class _MemSig extends INostrSignaling {
   _MemSig(this._accountId, this._store);
   final String _accountId;
@@ -19,12 +21,13 @@ class _MemSig extends INostrSignaling {
   @override Future<void> connect() async {}
   @override Future<void> disconnect() async {}
   @override Future<void> destroy() async {}
-  @override Future<String> publish(List<int> data) async {
+  @override Future<String> publish(
+    List<int> data, {NostrUserId? recipient}) async {
     _store[_accountId] = data;
     return 'eid';
   }
-  @override Future<List<int>> retrieveLast(NostrUserId id) async =>
-      _store[id] ?? [];
+  @override Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
+      NostrEventPayload(id: id, data: _store[id] ?? []);
   @override Future<String> subscribe(
     NostrUserId id, covariant IEventCallback onEvent,
     {int? since}) async => 'sid';
@@ -90,7 +93,8 @@ Future<({
   final stun = await StunShspHandler.createDefault(ipv6: false);
   final handler = _FastSigHandler(stun, shsp, book, raw.port);
   final server = ErmesSignalingServer(
-    nostrSignaling: _MemSig(accountId, store), accountId: accountId,
+    nostrSignaling: _MemSig(accountId, store),
+    keyPair: testKeyPairOf(accountId),
   );
   final orc = _createOrc(shsp, book, handler, server);
   return (raw: raw, shsp: shsp, book: book, handler: handler,
@@ -122,20 +126,13 @@ void runDisconnectReconnectTests() {
     setUpAll(registerErmesStorageHandlers);
     setUp(() { store = {}; });
 
-    const aId =
-        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-    const bId =
-        'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
-    const cId =
-        'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc';
-    const centerId =
-        'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd';
-    const p1Id =
-        'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
-    const p2Id =
-        'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff';
-    const p3Id =
-        '1111111111111111111111111111111111111111111111111111111111111111';
+    final aId = testIdSignaling(0xd00);
+    final bId = testIdSignaling(0xd01);
+    final cId = testIdSignaling(0xd02);
+    final centerId = testIdSignaling(0xd03);
+    final p1Id = testIdSignaling(0xd04);
+    final p2Id = testIdSignaling(0xd05);
+    final p3Id = testIdSignaling(0xd06);
 
     test('2 peers: multiple open-close-reconnect cycles (3x)', () async {
       final a = await _makePeer(aId, store);

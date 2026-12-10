@@ -5,8 +5,9 @@ import 'package:singleton_manager/singleton_manager.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/in_memory_signaling.dart';
+import '../../../helpers/test_key_pairs.dart';
 
-String _id(int v) => v.toRadixString(16).padLeft(64, '0');
+String _id(int v) => testIdSignaling(v);
 
 SignalErmes _staticSignal(String idSignaling, int port) {
   final ts = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
@@ -41,13 +42,13 @@ Future<(Map<String, List<int>>, OrcErmes, OrcErmes)> _connectedPair(
 ) async {
   final store = <String, List<int>>{};
   final a = await createInMemoryPeer(
-    accountId: _id(base),
+    keyPair: testKeyPair(base),
     store: store,
     subscriptions: {},
     republishSettings: settings,
   );
   final b = await createInMemoryPeer(
-    accountId: _id(base + 1),
+    keyPair: testKeyPair(base + 1),
     store: store,
     subscriptions: {},
     republishSettings: const OrcSignalRepublishSettings.disabled(),

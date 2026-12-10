@@ -6,6 +6,7 @@ import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/in_memory_signaling.dart';
+import '../../../helpers/test_key_pairs.dart';
 
 int _now() => DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
 
@@ -131,11 +132,11 @@ void _testStatic() {
   group('static peer signal validation (RFC 6.2)', () {
     test('an invalid static signal is rejected before dialing', () async {
       final a = await createInMemoryPeer(
-        accountId: 31.toRadixString(16).padLeft(64, '0'),
+        keyPair: testKeyPair(31),
         store: {},
         subscriptions: {},
       );
-      final peer = 32.toRadixString(16).padLeft(64, '0');
+      final peer = testIdSignaling(32);
       for (final bad in [
         _signal(id: 'b', expireIn: 0),
         _signal(id: 'b', age: 300),

@@ -32,12 +32,12 @@ class InMemoryNostrSignaling extends INostrSignaling {
   Future<void> destroy() async {}
 
   @override
-  Future<String> publish(List<int> data) async {
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async {
     _store[_accountId] = data;
     for (final entry in _subscriptions.entries) {
       if (entry.key == _accountId) {
         for (final sub in entry.value) {
-          sub.onEvent('', data);
+          sub.onEvent(_accountId, data, author: _accountId);
         }
       }
     }
@@ -45,8 +45,10 @@ class InMemoryNostrSignaling extends INostrSignaling {
   }
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async =>
-      List<int>.from(_store[id] ?? []);
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async {
+    final data = _store[id];
+    return data == null ? null : NostrEventPayload(id: id, data: data);
+  }
 
   @override
   Future<String> subscribe(
@@ -123,13 +125,14 @@ Future<({
   OrcErmes orc,
 })>
     createInMemoryPeer({
-  required String accountId,
+  required NostrKeyPair keyPair,
   required Map<String, List<int>> store,
   required Map<String, List<InMemorySubscription>> subscriptions,
   bool enableEncryption = false,
   IKeyExchange? keyExchange,
   OrcSignalRepublishSettings? republishSettings,
 }) async {
+  final accountId = keyPair.publicKey;
   final raw = await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
   final shsp = ShspSocket.fromRaw(raw);
   final book = ErmesBookService()
@@ -147,7 +150,7 @@ Future<({
   final handler = LocalhostSignalingHandler(stun, shsp, book, raw.port);
   final server = ErmesSignalingServer(
     nostrSignaling: InMemoryNostrSignaling(accountId, store, subscriptions),
-    accountId: accountId,
+    keyPair: keyPair,
   );
   final orc = OrcErmes(
     signalingServer: server,

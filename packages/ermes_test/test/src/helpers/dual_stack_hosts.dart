@@ -13,12 +13,19 @@ import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
 import 'test_helpers.dart';
+import 'test_key_pairs.dart';
 
-/// Peer A account id.
-final String dualIdA = 'a' * 64;
+/// Peer A Nostr key pair.
+final NostrKeyPair dualKeyA = testKeyPair(0xa);
 
-/// Peer B account id.
-final String dualIdB = 'b' * 64;
+/// Peer B Nostr key pair.
+final NostrKeyPair dualKeyB = testKeyPair(0xb);
+
+/// Peer A IdSignaling.
+final String dualIdA = dualKeyA.publicKey;
+
+/// Peer B IdSignaling.
+final String dualIdB = dualKeyB.publicKey;
 
 class DualMemoryNostr extends INostrSignaling {
   DualMemoryNostr(this._account, this._store);
@@ -34,13 +41,16 @@ class DualMemoryNostr extends INostrSignaling {
   @override
   Future<void> destroy() async {}
   @override
-  Future<String> publish(List<int> data) async {
+  Future<String> publish(List<int> data, {NostrUserId? recipient}) async {
     _store[_account] = data;
     return 'id';
   }
 
   @override
-  Future<List<int>> retrieveLast(NostrUserId id) async => _store[id] ?? [];
+  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async {
+    final data = _store[id];
+    return data == null ? null : NostrEventPayload(id: id, data: data);
+  }
   @override
   Future<String> subscribe(
     NostrUserId id,
@@ -100,11 +110,12 @@ class DualHost {
 }
 
 Future<DualHost> dualHost(
-  String id,
+  NostrKeyPair keyPair,
   Map<String, List<int>> store, {
   required bool v4,
   required bool v6,
 }) async {
+  final id = keyPair.publicKey;
   final raws = <RawDatagramSocket>[];
   ShspSocket? s4;
   ShspSocket? s6;
@@ -129,7 +140,7 @@ Future<DualHost> dualHost(
   );
   final server = ErmesSignalingServer(
     nostrSignaling: DualMemoryNostr(id, store),
-    accountId: id,
+    keyPair: keyPair,
   );
   final orc = OrcErmes(
     signalingServer: server,

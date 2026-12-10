@@ -89,10 +89,14 @@ void testInjectionSignaling() {
         },
       );
 
-      test('registers IdAccountType for this peer', () {
+      test('the server IdSignaling is the Nostr key pair public key',
+          () async {
+        final registry = RegistryManager.instance;
         expect(
-          RegistryManager.instance.getInstance<IdAccountType>(key: key1),
-          isA<IdAccountType>(),
+          await registry
+              .getInstance<IErmesSignalingServer>(key: key1)
+              .getIdAccount(),
+          registry.getInstance<NostrKeyPair>(key: key1).publicKey,
         );
       });
     });
@@ -176,8 +180,10 @@ void testInjectionSignaling() {
       test('different keys get different account ids', () {
         final registry = RegistryManager.instance;
         expect(
-          registry.getInstance<IdAccountType>(key: key1),
-          isNot(equals(registry.getInstance<IdAccountType>(key: key2))),
+          registry.getInstance<NostrKeyPair>(key: key1).publicKey,
+          isNot(equals(
+            registry.getInstance<NostrKeyPair>(key: key2).publicKey,
+          )),
         );
       });
     });
@@ -216,7 +222,6 @@ Future<void> _initialize(String key) async {
   final keyPair = NostrKeys.generate();
   final injector = ErmesSignalingInjector(
     keyPair: keyPair,
-    accountId: keyPair.publicKey,
     initializeStunShsp: true,
   );
   await injector.registerAllSingletonsErmesSignalingAsync(key: key);

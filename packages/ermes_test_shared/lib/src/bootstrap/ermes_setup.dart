@@ -16,7 +16,6 @@ class DockerErmesConfig {
   const DockerErmesConfig({
     required this.pubkey,
     required this.privkey,
-    required this.accountId,
     required this.stunHost,
     required this.stunPort,
     required this.alicePubkey,
@@ -31,7 +30,6 @@ class DockerErmesConfig {
   factory DockerErmesConfig.fromEnv() => DockerErmesConfig(
         pubkey: Platform.environment['NOSTR_PUBKEY'] ?? '',
         privkey: Platform.environment['NOSTR_PRIVKEY'] ?? '',
-        accountId: Platform.environment['ACCOUNT_ID'] ?? '',
         stunHost: Platform.environment['STUN_HOST'] ?? 'coturn',
         stunPort: int.parse(Platform.environment['STUN_PORT'] ?? '3478'),
         shspPort: Platform.environment['SHSP_PORT'] != null
@@ -48,14 +46,11 @@ class DockerErmesConfig {
                 .split(','),
       );
 
-  /// This peer's Nostr public key.
+  /// This peer's Nostr public key, also its IdSignaling.
   final String pubkey;
 
   /// This peer's Nostr private key.
   final String privkey;
-
-  /// Account identifier used for signaling/book lookups.
-  final String accountId;
 
   /// Hostname of the STUN server.
   final String stunHost;
@@ -91,7 +86,6 @@ Future<IOrcErmes<BookData>> createDockerOrcErmes(
   final orc = await initializeErmes(
     keyPair: keyPair,
     relayUrls: config.relayUrls,
-    accountId: config.accountId,
     // Binds the STUN/SHSP sockets and points the `ipv4` handler at the
     // harness's coturn before anything performs a request.
     initializeStunShsp: true,

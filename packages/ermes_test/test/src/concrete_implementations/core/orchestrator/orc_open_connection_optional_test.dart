@@ -9,8 +9,9 @@ import 'package:stun_shsp/stun_shsp.dart' show ShspNetworkException;
 import 'package:test/test.dart';
 
 import '../../../helpers/in_memory_signaling.dart';
+import '../../../helpers/test_key_pairs.dart';
 
-String _id(int v) => v.toRadixString(16).padLeft(64, '0');
+String _id(int v) => testIdSignaling(v);
 
 SignalErmes _staticSignal(String idSignaling, int port) {
   final ts = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
@@ -37,12 +38,12 @@ void testStaticSignalOpen() {
     test('connects without touching the relay', () async {
       final store = <String, List<int>>{};
       final a = await createInMemoryPeer(
-        accountId: _id(21),
+        keyPair: testKeyPair(21),
         store: store,
         subscriptions: {},
       );
       final b = await createInMemoryPeer(
-        accountId: _id(22),
+        keyPair: testKeyPair(22),
         store: store,
         subscriptions: {},
       );
@@ -97,7 +98,7 @@ void testSymmetricNatFailure() {
           final silent =
               await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
           final p = await createInMemoryPeer(
-            accountId: _id(30),
+            keyPair: testKeyPair(30),
             store: {},
             subscriptions: {},
           );

@@ -3,7 +3,6 @@ import 'package:ermes_core/ermes_core.dart';
 import 'package:ermes_id_handler/ermes_id_handler.dart';
 import 'package:ermes_message_control/ermes_message_control.dart';
 import 'package:ermes_signaling/ermes_signaling.dart';
-import 'package:iermes/iermes.dart';
 import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 
@@ -26,7 +25,6 @@ class ErmesInjector {
   const ErmesInjector({
     this.keyPair,
     this.relayUrls,
-    this.accountId,
     this.keyExchange,
     this.useCompression = false,
     this.initializeStunShsp = false,
@@ -39,14 +37,12 @@ class ErmesInjector {
     this.symmetricNatMaxFailedAttempts = defaultSymmetricNatMaxFailedAttempts,
   });
 
-  /// Nostr key pair identifying this peer on the signaling network.
+  /// Nostr key pair identifying this peer on the signaling network; its
+  /// public key is the peer's IdSignaling.
   final NostrKeyPair? keyPair;
 
   /// Relay WebSocket URLs to publish and subscribe signals through.
   final List<String>? relayUrls;
-
-  /// This peer's account identifier.
-  final IdAccountType? accountId;
 
   /// Existing key pair to encrypt with; a fresh ECDH pair is generated when
   /// null.
@@ -112,8 +108,7 @@ class ErmesInjector {
     await ErmesSignalingInjector(
       keyPair: keyPair,
       relayUrls: relayUrls,
-      accountId: accountId,
-      useCompression: useCompression,
+        useCompression: useCompression,
       initializeStunShsp: initializeStunShsp,
       connectSignaling: connectSignaling,
     ).registerAllSingletonsErmesSignalingAsync(key: key);

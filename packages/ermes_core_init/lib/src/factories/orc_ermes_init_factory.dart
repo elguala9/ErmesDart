@@ -10,8 +10,8 @@ import '../ermes_injector.dart';
 ///
 /// It covers every dependency [IOrcErmes.openConnection] needs at runtime: the
 /// SHSP socket + STUN ([initializeStunShsp]) and a live relay connection
-/// ([connectSignaling]). [keyPair] (Nostr identity) and [accountId] remain
-/// mandatory for a working orchestrator.
+/// ([connectSignaling]). [keyPair] is the Nostr identity; its public key is
+/// the peer's IdSignaling.
 class OrcErmesInitFactory {
   /// Private constructor — this class exposes only static factory methods.
   OrcErmesInitFactory._();
@@ -30,8 +30,7 @@ class OrcErmesInitFactory {
     String key = 'default',
     NostrKeyPair? keyPair,
     List<String>? relayUrls,
-    IdAccountType? accountId,
-    IKeyExchange? keyExchange,
+      IKeyExchange? keyExchange,
     bool useCompression = false,
     bool initializeStunShsp = true,
     bool connectSignaling = true,
@@ -40,8 +39,7 @@ class OrcErmesInitFactory {
         key: key,
         keyPair: keyPair,
         relayUrls: relayUrls,
-        accountId: accountId,
-        keyExchange: keyExchange,
+            keyExchange: keyExchange,
         useCompression: useCompression,
         initializeStunShsp: initializeStunShsp,
         connectSignaling: connectSignaling,

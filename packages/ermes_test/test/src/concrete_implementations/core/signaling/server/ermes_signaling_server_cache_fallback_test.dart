@@ -4,8 +4,9 @@ import 'package:ermes_signaling/ermes_signaling.dart';
 import 'package:test/test.dart';
 
 import '../../../../helpers/in_memory_signaling.dart';
+import '../../../../helpers/test_key_pairs.dart';
 
-const String _peer = 'peer-under-test';
+final String _peer = testIdSignaling(0xcace);
 
 /// A valid, unexpired 10-field signal whose conversation started at [start].
 String _signalAt(int start, int port) =>
@@ -15,7 +16,7 @@ String _signalAt(int start, int port) =>
 ErmesSignalingServer _serverOn(Map<String, List<int>> relay) =>
     ErmesSignalingServer(
       nostrSignaling: InMemoryNostrSignaling(_peer, relay, {}),
-      accountId: _peer,
+      keyPair: testKeyPair(0xcace),
     );
 
 /// Puts [payload] on the relay and reads it once, so it lands in the cache.

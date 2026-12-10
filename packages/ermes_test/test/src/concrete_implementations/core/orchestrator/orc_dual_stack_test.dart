@@ -17,8 +17,8 @@ void testOrcDualStack() {
 
     test('dual-stack hosts open one Connection per family', () async {
       final store = <String, List<int>>{};
-      final a = await dualHost(dualIdA, store, v4: true, v6: true);
-      final b = await dualHost(dualIdB, store, v4: true, v6: true);
+      final a = await dualHost(dualKeyA, store, v4: true, v6: true);
+      final b = await dualHost(dualKeyB, store, v4: true, v6: true);
       addTearDown(a.close);
       addTearDown(b.close);
 
@@ -33,8 +33,8 @@ void testOrcDualStack() {
 
     test('IPv4-only peer yields a single IPv4 Connection', () async {
       final store = <String, List<int>>{};
-      final a = await dualHost(dualIdA, store, v4: true, v6: true);
-      final b = await dualHost(dualIdB, store, v4: true, v6: false);
+      final a = await dualHost(dualKeyA, store, v4: true, v6: true);
+      final b = await dualHost(dualKeyB, store, v4: true, v6: false);
       addTearDown(a.close);
       addTearDown(b.close);
 
@@ -46,8 +46,8 @@ void testOrcDualStack() {
 
     test('IPv6-only hosts yield a single IPv6 Connection', () async {
       final store = <String, List<int>>{};
-      final a = await dualHost(dualIdA, store, v4: false, v6: true);
-      final b = await dualHost(dualIdB, store, v4: false, v6: true);
+      final a = await dualHost(dualKeyA, store, v4: false, v6: true);
+      final b = await dualHost(dualKeyB, store, v4: false, v6: true);
       addTearDown(a.close);
       addTearDown(b.close);
 
@@ -61,8 +61,8 @@ void testOrcDualStack() {
 
     test('families carry data independently and one can be closed', () async {
       final store = <String, List<int>>{};
-      final a = await dualHost(dualIdA, store, v4: true, v6: true);
-      final b = await dualHost(dualIdB, store, v4: true, v6: true);
+      final a = await dualHost(dualKeyA, store, v4: true, v6: true);
+      final b = await dualHost(dualKeyB, store, v4: true, v6: true);
       addTearDown(a.close);
       addTearDown(b.close);
       await dualConnect(a, b);
@@ -104,8 +104,8 @@ void testOrcDualStack() {
 
     test('hosts with no common family fail to open', () async {
       final store = <String, List<int>>{};
-      final a = await dualHost(dualIdA, store, v4: true, v6: false);
-      final b = await dualHost(dualIdB, store, v4: false, v6: true);
+      final a = await dualHost(dualKeyA, store, v4: true, v6: false);
+      final b = await dualHost(dualKeyB, store, v4: false, v6: true);
       addTearDown(a.close);
       addTearDown(b.close);
 
