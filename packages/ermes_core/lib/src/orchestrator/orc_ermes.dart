@@ -8,6 +8,7 @@ import '../peer_connection/ermes_connections_handler.dart';
 import '../peer_connection/ermes_connections_handler_factory.dart';
 import '../peer_connection/ermes_peer_connections.dart';
 import 'ermes_signal_last_seen_store.dart';
+import 'orc_connection_continuity_mixin.dart';
 import 'orc_ermes_callbacks.dart';
 import 'orc_ermes_connection_opener.dart';
 import 'orc_ermes_connections.dart';
@@ -25,15 +26,15 @@ part 'orc_ermes_registry.dart';
 /// Default time budget, in milliseconds, for establishing a connection.
 const int defaultConnectionTimeoutMs = 30000;
 
-/// High-level orchestrator for multiple P2P Ermes connections: wires the
-/// connection lifecycle to the handshake ([OrcConnectionOpener]), callbacks
-/// ([OrcErmesCallbacks]) and pass-throughs ([OrcErmesPassthrough]).
+/// High-level orchestrator for multiple P2P Ermes connections: lifecycle,
+/// handshake ([OrcConnectionOpener]), callbacks and pass-throughs.
 @dependencyInjectable
 class OrcErmes
     with
         OrcErmesCallbacks,
         OrcErmesPassthrough,
         OrcErmesConnections,
+        OrcErmesContinuity,
         OrcErmesFamilyAccess,
         OrcErmesMaintenance,
         OrcErmesKeyRotation,
@@ -69,7 +70,6 @@ class OrcErmes
            republishSettings ?? const OrcSignalRepublishSettings(),
        _registryKey = registryKey ?? 'default';
 
-  /// Registry lookups live in `orc_ermes_registry.dart` (hand-maintained).
   factory OrcErmes.dependencyInjectionFactory({
     String key = 'default',
     // ignore: avoid_unused_constructor_parameters
@@ -93,8 +93,7 @@ class OrcErmes
   @protected
   final ErmesConnectionsHandler connectionsHandler;
 
-  /// This peer's key pair, forwarded to every [OrcConnectionOpener] so the
-  /// per-peer shared secrets can be derived. Required when encryption is on.
+  /// Key pair for per-peer shared secrets; required with encryption.
   @override
   @protected
   final IKeyExchange? keyExchange;
@@ -146,5 +145,6 @@ class OrcErmes
     cipherApplier: cipherApplier,
     lastSeen: signalLastSeen,
     natDetector: _natDetector,
+    continuity: continuity,
   );
 }

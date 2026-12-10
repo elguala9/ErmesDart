@@ -7,6 +7,7 @@ import 'package:stun_shsp/stun_shsp.dart' show ShspPeer;
 
 import '../peer_connection/ermes_peer.dart';
 import '../support/exceptions.dart';
+import 'orc_connection_continuity.dart';
 import 'orc_family_sockets.dart';
 import 'orc_fresher_signal_watcher.dart';
 import 'orc_opener_dialer.dart';
@@ -30,7 +31,9 @@ class OrcConnectionOpener {
     OrcSignalCipherApplier? cipherApplier,
     IErmesSignalLastSeenStore? lastSeen,
     OrcSymmetricNatDetector? natDetector,
+    OrcConnectionContinuity? continuity,
   })  : _keyExchange = keyExchange,
+        continuity = continuity ?? OrcConnectionContinuity(),
         natDetector = natDetector ?? OrcSymmetricNatDetector(),
         _lastSeen = lastSeen,
         cipherApplier = cipherApplier ??
@@ -44,24 +47,22 @@ class OrcConnectionOpener {
 
   final IErmesSignalingServer signalingServer;
   final IErmesSignalingHandler<ShspPeer> signalingHandler;
-  /// SHSP sockets this opener can dial over, one per address family.
   final OrcFamilySockets sockets;
   final IErmesBookService<BookData> bookService;
   final bool enableEncryption;
   final int connectionTimeoutMs;
 
-  /// This peer's key pair; non-null whenever [enableEncryption] is true.
   final IKeyExchange? _keyExchange;
 
-  /// Registers signal-derived shared secrets, retiring superseded ones.
-  /// Shared across openers by `OrcErmes` so retirement spans re-dials.
+  /// Signal-derived shared secrets (shared by `OrcErmes` across re-dials).
   final OrcSignalCipherApplier? cipherApplier;
 
+  /// Per-Connection state kept across re-dials (shared by `OrcErmes`).
+  final OrcConnectionContinuity continuity;
   /// Flags peers unreachable behind a symmetric NAT (shared by `OrcErmes`).
   final OrcSymmetricNatDetector natDetector;
 
-  /// Newest accepted peer signal per counterpart, shared across openers.
-  final IErmesSignalLastSeenStore? _lastSeen;
+  final IErmesSignalLastSeenStore? _lastSeen; // shared across openers
 
   /// Waits for the peer signal while keeping ours fresh on the relay.
   late final OrcPeerSignalWaiter _signalWaiter = OrcPeerSignalWaiter(

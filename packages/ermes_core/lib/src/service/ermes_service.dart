@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:iermes/iermes.dart';
 
 import '../repository/ermes_read_repo.dart';
+import '../repository/ermes_read_repo_gone.dart';
 import '../repository/ermes_send_repo.dart';
 import '../utility/utility.dart';
 import 'ermes_service_ack_scheduler.dart';
@@ -35,6 +36,7 @@ class ErmesService
     this.ermesMessageControlService,
     int? missingMessagesCheckIntervalMs,
     ErmesVersionNegotiationOptions? versionNegotiation,
+    ErmesChunkGroups? chunkGroups,
   }) : _repository = repository,
        _idHandler = idHandler {
     final maxByteValue = maxByte ?? defaultMaxSize;
@@ -55,6 +57,7 @@ class ErmesService
         // Fire-and-forget: never stall inbound on an outbound request.
         callbackOnMessageProcessed: () async => _onDataProcessed(),
         versionNegotiation: negotiation,
+        chunkGroups: chunkGroups,
       ),
     );
     _missing = _createMissingController();
@@ -68,7 +71,6 @@ class ErmesService
 
   /// Cipher-handler key of this service's Connection (peer + family).
   String get cipherKey => _repository.cipherKey;
-  /// Handler assigning unique message ids.
   final IIdHandlerService _idHandler;
   /// Repository responsible for sending and fragmenting outbound messages.
   @override
@@ -78,13 +80,11 @@ class ErmesService
   late final ErmesReadRepo ermesReadRepo;
   /// Controller driving missing-message detection and retransmission.
   late final MissingMessagesController _missing;
-  /// Scheduler of the periodic acknowledge (RFC section 9.2).
-  late final AcknowledgeScheduler _ack;
+  late final AcknowledgeScheduler _ack; // periodic acknowledge, RFC 9.2
 
   /// Optional message-control service tracking received message ids.
   @override
   final IErmesMessageControlService? ermesMessageControlService;
-  /// Whether the service has been explicitly closed.
   bool _isClosed = false;
 
   /// Handler assigning unique ids to outgoing messages.

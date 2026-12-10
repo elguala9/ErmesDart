@@ -1,6 +1,7 @@
 
 import 'package:iermes/iermes.dart';
 
+import '../repository/ermes_read_repo_gone.dart';
 import 'ermes_service.dart';
 import 'ermes_service_versioning.dart';
 
@@ -25,6 +26,7 @@ class ErmesServiceFactory {
     IErmesMessageControlService? ermesMessageControlService,
     int? missingMessagesCheckIntervalMs, {
     ErmesVersionNegotiationOptions? versionNegotiation,
+    ErmesChunkGroups? chunkGroups,
   }) => ErmesService(
     maxBuffer: maxBuffer,
     maxByte: maxByte,
@@ -34,5 +36,6 @@ class ErmesServiceFactory {
     ermesMessageControlService: ermesMessageControlService,
     missingMessagesCheckIntervalMs: missingMessagesCheckIntervalMs,
     versionNegotiation: versionNegotiation,
+    chunkGroups: chunkGroups,
   );
 }

@@ -39,7 +39,8 @@ class ErmesReadRepo with ErmesReadRepoListeners, ErmesReadRepoChunking {
       ),
       _callbackOnMessageProcessed = options.callbackOnMessageProcessed,
       _negotiation = options.versionNegotiation,
-      chunkGroups = ErmesChunkGroups(maxTotalSize: options.maxMessageSize) {
+      chunkGroups = options.chunkGroups ??
+          ErmesChunkGroups(maxTotalSize: options.maxMessageSize) {
     addServiceMessageListener(callbackServiceMessage);
 
     if (options.callbackOnDataArrived != null) {

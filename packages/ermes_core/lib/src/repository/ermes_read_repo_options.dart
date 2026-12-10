@@ -1,5 +1,7 @@
 import 'package:iermes/iermes.dart';
 
+import 'ermes_read_repo_gone.dart';
+
 /// Cache used to deduplicate incoming messages by their integrity hash.
 typedef ErmesDeduplicationCache = IGenericCachingRepository<String, bool>;
 
@@ -13,6 +15,7 @@ class ErmesReadRepoOptions {
     this.callbackOnDataArrived,
     this.callbackOnMessageProcessed,
     this.versionNegotiation,
+    this.chunkGroups,
   });
 
   /// Maximum number of buffered not-yet-read messages.
@@ -26,4 +29,7 @@ class ErmesReadRepoOptions {
   /// Version negotiation gating inbound envelopes (RFC 7.1); null disables
   /// negotiation for this connection.
   final IErmesVersionNegotiation? versionNegotiation;
+  /// Reassembly groups to continue across reconnects (RFC 5); null starts
+  /// an empty set.
+  final ErmesChunkGroups? chunkGroups;
 }

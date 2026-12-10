@@ -2,6 +2,7 @@
 import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 
+import '../repository/ermes_read_repo_gone.dart';
 import '../repository/ermes_repository_factory.dart';
 import '../service/ermes_service_factory.dart';
 import '../service/ermes_service_versioning.dart';
@@ -28,6 +29,7 @@ class ErmesPeerConfig {
     this.maxMessageSize,
     this.enableEncryption = true,
     this.versionNegotiation,
+    this.chunkGroups,
   });
 
   /// Account ID of the remote peer
@@ -69,6 +71,9 @@ class ErmesPeerConfig {
 
   /// RFC 7.1 version negotiation; null disables it.
   final ErmesVersionNegotiationOptions? versionNegotiation;
+
+  /// Reassembly groups kept across reconnects (RFC 5); null starts empty.
+  final ErmesChunkGroups? chunkGroups;
 }
 
 /// Factory for creating and configuring ErmesPeer instances
@@ -116,6 +121,7 @@ class ErmesPeerFactory {
       config.messageControlService,
       config.missingMessagesCheckIntervalMs,
       versionNegotiation: config.versionNegotiation,
+      chunkGroups: config.chunkGroups,
     );
 
     // Step 3: Create and return the peer facade

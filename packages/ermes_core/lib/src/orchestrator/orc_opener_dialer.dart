@@ -63,9 +63,12 @@ extension OrcOpenerDialer on OrcConnectionOpener {
     bookService.setAccount(
       AccountInfo<BookData>(account: peer, peerInfo: entry.value),
     );
-    final ermesPeer =
-        ErmesPeerFactory.create(peerConfigFor(peer, sockets.of(entry.key)))
-          ..addOnMessageListener((data) => onData(data, peer));
+    final state =
+        continuity.stateFor(peer, entry.key, peerSignal.publicKey);
+    final ermesPeer = ErmesPeerFactory.create(
+      peerConfigFor(peer, sockets.of(entry.key), state),
+    )..addOnMessageListener((data) => onData(data, peer));
+    continuity.track(state, ermesPeer.service);
     applySharedSecret(peer, peerSignal, ermesPeer, entry.value);
     return ermesPeer;
   }
