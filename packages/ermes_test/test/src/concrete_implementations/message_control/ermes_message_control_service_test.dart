@@ -18,12 +18,15 @@ void testErmesMessageControlService() {
     });
 
     test('should delegate idArrived to repository', () {
-      service.idArrived(1);
+      service
+        ..idArrived(0)
+        ..idArrived(1);
       expect(service.getLastReceivedId(), equals(1));
     });
 
     test('should return missing IDs', () async {
       service
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -33,6 +36,7 @@ void testErmesMessageControlService() {
 
     test('should return number of missing IDs', () async {
       service
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -41,6 +45,7 @@ void testErmesMessageControlService() {
 
     test('should clear missing IDs', () async {
       service
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -54,6 +59,7 @@ void testErmesMessageControlService() {
         ..setCallbackIdsToRequest(
           (ids) async => completer.complete(ids.toList()),
         )
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -67,6 +73,7 @@ void testErmesMessageControlService() {
         ..addIdsToRequestListener(
           (ids) async => completer.complete(ids.toList()),
         )
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -81,6 +88,7 @@ void testErmesMessageControlService() {
       service
         ..addIdsToRequestListener(listener)
         ..removeIdsToRequestListener(listener)
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -97,6 +105,7 @@ void testErmesMessageControlService() {
         ..addIdsToRequestListener(listener1)
         ..addIdsToRequestListener(listener2)
         ..clearIdsToRequestListeners()
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -106,6 +115,7 @@ void testErmesMessageControlService() {
 
     test('should destroy and reset all state', () async {
       service
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -118,6 +128,7 @@ void testErmesMessageControlService() {
       final repo = ErmesMessageControlRepository();
       final opts = ErmesMessageControlServiceOpts(frequencyIdSaveState: 3);
       final svc = ErmesMessageControlService.createWithRepository(repo, opts)
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -142,6 +153,7 @@ void testErmesMessageControlService() {
         await expectLater(
           () {
             svc
+              ..idArrived(0)
               ..idArrived(1)
               ..idArrived(3);
           },
@@ -165,7 +177,9 @@ void testErmesMessageControlService() {
       });
 
       test('destroy() is idempotent', () async {
-        service.idArrived(1);
+        service
+          ..idArrived(0)
+          ..idArrived(1);
         await service.destroy();
         await service.destroy();
         expect(service.getLastReceivedId(), isNull);
@@ -180,6 +194,7 @@ void testErmesMessageControlService() {
         service
           ..addIdsToRequestListener(listener)
           ..addIdsToRequestListener(listener)
+          ..idArrived(0)
           ..idArrived(1)
           ..idArrived(3); // single gap ([2]) fires the handler exactly once
 

@@ -9,6 +9,7 @@ void testErmesMessageControlAckCurrent() {
 
     setUp(() {
       repo = ErmesMessageControlRepository()
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(2)
         ..idArrived(3);
@@ -62,15 +63,16 @@ void testErmesMessageControlAckCurrent() {
       expect(repo.getLastReceivedId(), equals(6));
     });
 
-    test('before any arrival records 1..id as missing', () async {
+    test('before any arrival records 0..id as missing', () async {
       final fresh = ErmesMessageControlRepository()..counterpartCurrentId(2);
-      expect(await fresh.idsToRequest(), equals([1, 2]));
-      expect(fresh.getLastReceivedId(), equals(0));
+      expect(await fresh.idsToRequest(), equals([0, 1, 2]));
+      expect(fresh.getLastReceivedId(), isNull);
     });
 
     test('service delegates to the repository', () async {
       final (_, service) = ErmesMessageControlFactory.createBoth();
       service
+        ..idArrived(0)
         ..idArrived(1)
         ..counterpartCurrentId(3);
       expect(await service.idsToRequest(), equals([2, 3]));

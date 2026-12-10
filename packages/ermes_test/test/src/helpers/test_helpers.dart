@@ -179,5 +179,7 @@ void setupMissingIds(IErmesMessageControlService service, int count) {
   if (count <= 0) {
     return;
   }
-  service.idArrived(count + 1);
+  service
+    ..idArrived(0)
+    ..idArrived(count + 1);
 }

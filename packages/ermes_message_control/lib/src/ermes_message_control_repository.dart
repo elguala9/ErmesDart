@@ -37,7 +37,7 @@ class ErmesMessageControlRepository implements IErmesMessageControlRepository {
   /// Handles the first received [id], marking any IDs before it as missing.
   void _handleInitialId(IdType id) {
     _lastId = id;
-    if (recordMissingRange(_missingIds, 1, id - 1)) {
+    if (recordMissingRange(_missingIds, 0, id - 1)) {
       _notifyMissingIds();
     }
   }
@@ -54,7 +54,8 @@ class ErmesMessageControlRepository implements IErmesMessageControlRepository {
   /// arrival is treated as a filled gap rather than a new one.
   @override
   void counterpartCurrentId(IdType id) {
-    final from = (_lastId ?? 0) + 1;
+    final last = _lastId;
+    final from = last == null ? 0 : last + 1;
     if (id < from) {
       return;
     }
@@ -128,14 +129,15 @@ class ErmesMessageControlRepository implements IErmesMessageControlRepository {
   /// The highest ID seen so far (used for gap detection).
   IdType? get lastId => _lastId;
 
-  /// The highest ID such that every ID from 1 up to it has arrived.
+  /// The highest ID such that every ID from 0 up to it has arrived.
   ///
-  /// Null before the first ID; 0 when ID 1 is still missing.
+  /// Null when nothing is contiguous yet (no ID seen, or ID 0 missing).
   IdType? get highestContiguousId {
     if (_lastId == null || _missingIds.isEmpty) {
       return _lastId;
     }
-    return _missingIds.reduce((a, b) => a < b ? a : b) - 1;
+    final lowest = _missingIds.reduce((a, b) => a < b ? a : b);
+    return lowest == 0 ? null : lowest - 1;
   }
   /// Returns whether the given [id] is currently tracked as missing.
   bool isMissing(IdType id) => _missingIds.contains(id);

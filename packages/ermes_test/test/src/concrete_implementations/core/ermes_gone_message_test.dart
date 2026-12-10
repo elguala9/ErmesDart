@@ -44,6 +44,7 @@ void testErmesGoneMessage() {
   group('IErmesMessageControlService.idGone', () {
     test('stops requesting a gone id', () async {
       final control = ErmesMessageControlFactory.createBoth().$2
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(4)
         ..idGone(2);
@@ -51,7 +52,7 @@ void testErmesGoneMessage() {
     });
 
     test('ignores an id that is not missing', () {
-      final control = ErmesMessageControlFactory.createBoth().$2..idArrived(1);
+      final control = ErmesMessageControlFactory.createBoth().$2..idArrived(0);
       expect(() => control.idGone(42), returnsNormally);
       expect(control.numberOfMissingIds(), equals(0));
     });
@@ -171,14 +172,14 @@ void _testServiceGone() {
     });
 
     test('gone for one chunk id discards the whole refId group', () async {
-      _receive(repo, _chunk(1, 0, 'grp'));
-      _receive(repo, _chunk(3, 2, 'grp'));
+      _receive(repo, _chunk(0, 0, 'grp'));
+      _receive(repo, _chunk(2, 2, 'grp'));
       await _settle();
       expect(service.ermesReadRepo.hasPendingGroup('grp'), isTrue);
-      expect(await control.idsToRequest(), equals(<int>[2]));
+      expect(await control.idsToRequest(), equals(<int>[1]));
 
       _receive(repo, const MessageType.service(
-          ServiceMessageGone(id: 4, arrayId: [2])));
+          ServiceMessageGone(id: 3, arrayId: [1])));
       await _settle();
 
       expect(service.ermesReadRepo.hasPendingGroup('grp'), isFalse);
@@ -186,7 +187,7 @@ void _testServiceGone() {
     });
 
     test('gone outside any group keeps pending groups', () async {
-      _receive(repo, _chunk(1, 0, 'keep'));
+      _receive(repo, _chunk(0, 0, 'keep'));
       await _settle();
       service.ermesReadRepo.handleGone([50]);
       expect(service.ermesReadRepo.hasPendingGroup('keep'), isTrue);

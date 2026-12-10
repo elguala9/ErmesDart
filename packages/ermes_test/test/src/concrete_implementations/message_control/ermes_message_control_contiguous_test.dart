@@ -13,6 +13,7 @@ void testErmesMessageControlContiguous() {
 
     test('1, 2, 5 yields contiguous 2 and highest seen 5', () {
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(2)
         ..idArrived(5);
@@ -22,6 +23,7 @@ void testErmesMessageControlContiguous() {
 
     test('filling the gap in order advances contiguous to 5', () {
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(2)
         ..idArrived(5)
@@ -33,6 +35,7 @@ void testErmesMessageControlContiguous() {
 
     test('filling out of order advances only after the lowest arrives', () {
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(2)
         ..idArrived(5)
@@ -44,6 +47,7 @@ void testErmesMessageControlContiguous() {
 
     test('stale duplicate id does not throw and changes nothing', () {
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(2)
         ..idArrived(5);
@@ -58,10 +62,12 @@ void testErmesMessageControlContiguous() {
       var calls = 0;
       repo
         ..setCallbackIdsToRequest((ids) async => calls++)
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(3);
       expect(calls, equals(1));
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(3);
       expect(calls, equals(1));
@@ -72,14 +78,15 @@ void testErmesMessageControlContiguous() {
       expect(repo.getLastReceivedId(), equals(0));
     });
 
-    test('first id above 1 yields contiguous 0', () {
+    test('first id above 0 yields no contiguous id', () {
       repo.idArrived(4);
-      expect(repo.getLastReceivedId(), equals(0));
-      expect(repo.highestContiguousId, equals(0));
+      expect(repo.getLastReceivedId(), isNull);
+      expect(repo.highestContiguousId, isNull);
     });
 
     test('clear() makes contiguous jump to highest seen', () async {
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(6);
       await repo.clear();
@@ -89,6 +96,7 @@ void testErmesMessageControlContiguous() {
 
     test('destroy() resets contiguous and highest seen', () async {
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(6);
       await repo.destroy();
@@ -99,6 +107,7 @@ void testErmesMessageControlContiguous() {
     test('service reports contiguous id from the repository', () {
       final (_, service) = ErmesMessageControlFactory.createBoth();
       service
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(4);
       expect(service.getLastReceivedId(), equals(1));

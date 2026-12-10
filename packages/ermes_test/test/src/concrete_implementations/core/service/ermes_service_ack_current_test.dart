@@ -34,6 +34,7 @@ void testErmesServiceAckCurrent() {
     test('trailing loss is recorded and requested on next check', () async {
       final (_, control) = ErmesMessageControlFactory.createBoth();
       control
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(2)
         ..idArrived(3);
@@ -50,6 +51,7 @@ void testErmesServiceAckCurrent() {
     test('ackCurrentId not above contiguous id records nothing', () async {
       final (_, control) = ErmesMessageControlFactory.createBoth();
       control
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(2);
       controller(control).handleAcknowledge(

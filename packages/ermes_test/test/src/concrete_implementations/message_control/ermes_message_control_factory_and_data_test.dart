@@ -67,6 +67,7 @@ void testErmesMessageControlFactory() {
     test('createBoth should wire service to repository', () {
       final (repo, service) = ErmesMessageControlFactory.createBoth();
       service
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -80,17 +81,19 @@ void testErmesMessageControlFactory() {
       final repoA = ErmesMessageControlFactory.createRepository();
       final repoB = ErmesMessageControlFactory.createRepository();
       final serviceA = ErmesMessageControlFactory.createService(repoA)
+        ..idArrived(0)
         ..idArrived(1);
       ErmesMessageControlFactory.createService(repoB).idArrived(9);
 
       expect(serviceA.getLastReceivedId(), equals(1));
-      expect(repoB.getLastReceivedId(), equals(0));
+      expect(repoB.getLastReceivedId(), isNull);
     });
 
     test('createService with frequencyIdSaveState of 0 still tracks IDs',
         () {
       final repo = ErmesMessageControlFactory.createRepository();
       final service = ErmesMessageControlFactory.createService(repo, 0)
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(3);
 

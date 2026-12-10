@@ -16,7 +16,9 @@ void testErmesMessageControlRepository() {
     });
 
     test('should track sequential IDs', () {
-      repo.idArrived(1);
+      repo
+        ..idArrived(0)
+        ..idArrived(1);
       expect(repo.getLastReceivedId(), equals(1));
 
       repo.idArrived(2);
@@ -32,9 +34,9 @@ void testErmesMessageControlRepository() {
         ..idArrived(5);
 
       final missing = await completer.future;
-      expect(repo.getLastReceivedId(), equals(0));
+      expect(repo.getLastReceivedId(), isNull);
       expect(repo.lastId, equals(5));
-      expect(missing, containsAll([1, 2, 3, 4]));
+      expect(missing, containsAll([0, 1, 2, 3, 4]));
     });
 
     test('should detect sequence gap', () async {
@@ -43,6 +45,7 @@ void testErmesMessageControlRepository() {
         ..setCallbackIdsToRequest(
           (ids) async => completer.complete(ids.toList()),
         )
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -56,6 +59,7 @@ void testErmesMessageControlRepository() {
         ..setCallbackIdsToRequest(
           (ids) async => completer.complete(ids.toList()),
         )
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
       await completer.future;
@@ -66,6 +70,7 @@ void testErmesMessageControlRepository() {
 
     test('should return missing IDs sorted', () async {
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(10);
 
@@ -75,6 +80,7 @@ void testErmesMessageControlRepository() {
 
     test('should clear missing IDs', () async {
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(10);
 
@@ -84,6 +90,7 @@ void testErmesMessageControlRepository() {
 
     test('should destroy and reset all state', () async {
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -109,11 +116,12 @@ void testErmesMessageControlRepository() {
 
       repo.idArrived(7);
       expect(repo.lastId, equals(7));
-      expect(repo.highestContiguousId, equals(0));
+      expect(repo.highestContiguousId, isNull);
     });
 
     test('isMissing should detect missing IDs', () async {
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -127,6 +135,7 @@ void testErmesMessageControlRepository() {
 
     test('getMissingIds should return sorted list', () async {
       repo
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -141,6 +150,7 @@ void testErmesMessageControlRepository() {
           ..setCallbackIdsToRequest(
             (ids) async => completer.complete(ids.toList()),
           )
+          ..idArrived(0)
           ..idArrived(1)
           ..idArrived(3);
 
@@ -150,6 +160,7 @@ void testErmesMessageControlRepository() {
 
       test('multiple disjoint gaps are all reported by getMissingIds', () {
         repo
+          ..idArrived(0)
           ..idArrived(1)
           ..idArrived(4)
           ..idArrived(7);
@@ -159,6 +170,7 @@ void testErmesMessageControlRepository() {
 
       test('duplicate id arrival does not create a phantom gap', () {
         repo
+          ..idArrived(0)
           ..idArrived(1)
           ..idArrived(2)
           ..idArrived(2);
@@ -182,6 +194,7 @@ void testErmesMessageControlRepository() {
 
       test('idsToRequest() returns empty list with no gaps', () async {
         repo
+          ..idArrived(0)
           ..idArrived(1)
           ..idArrived(2)
           ..idArrived(3);

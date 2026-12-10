@@ -88,8 +88,8 @@ void _testReconnectMidTransfer() {
       var lastId = -1;
       s1.ermesSendRepo.addOnMessageSentListener((m) => lastId = m.id);
       await s1.send(Uint8List.fromList([9]));
-      _receive(r1, _chunk(1, 0));
-      _receive(r1, _chunk(2, 1));
+      _receive(r1, _chunk(0, 0));
+      _receive(r1, _chunk(1, 1));
       await _settle();
       s1.close();
       r1.cleanUp();
@@ -102,7 +102,7 @@ void _testReconnectMidTransfer() {
         r2.cleanUp();
       });
       expect(s2.ermesReadRepo.hasPendingGroup('grp'), isTrue);
-      _receive(r2, _chunk(3, 2));
+      _receive(r2, _chunk(2, 2));
       await _settle();
       expect(arrived, hasLength(1));
       expect(arrived.single, equals(Uint8List.fromList([0, 1, 2])));

@@ -24,7 +24,7 @@ void main() {
         final lastId = repo.getLastReceivedId();
 
         // 1..4 are missing, so the highest contiguous id is 0.
-        expect(lastId, equals(0));
+        expect(lastId, isNull);
         expect(repo.lastId, equals(5));
       },
     );
@@ -38,7 +38,7 @@ void main() {
           ..idArrived(6);
         final lastId = repo.getLastReceivedId();
 
-        expect(lastId, equals(0));
+        expect(lastId, isNull);
         expect(repo.lastId, equals(6));
       },
     );
@@ -51,7 +51,7 @@ void main() {
             ..idArrived(10);
       final lastId = service.getLastReceivedId();
 
-      expect(lastId, equals(0));
+      expect(lastId, isNull);
     });
 
     test('idArrived triggers getLastReceivedId update', () {
@@ -59,7 +59,11 @@ void main() {
 
       expect(repo.getLastReceivedId(), isNull);
 
-      repo.idArrived(1);
+      repo
+
+        ..idArrived(0)
+
+        ..idArrived(1);
       expect(repo.getLastReceivedId(), equals(1));
 
       repo.idArrived(2);
@@ -73,6 +77,7 @@ void main() {
   group('MessageControl - gap detection', () {
     test('no missing ids on contiguous sequence', () async {
       final repo = ErmesMessageControlRepository()
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(2)
         ..idArrived(3);
@@ -83,6 +88,7 @@ void main() {
 
     test('detects single gap', () async {
       final repo = ErmesMessageControlRepository()
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(3);
 
@@ -92,6 +98,7 @@ void main() {
 
     test('detects multi-element gap', () async {
       final repo = ErmesMessageControlRepository()
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
@@ -99,17 +106,18 @@ void main() {
       expect(await repo.idsToRequest(), equals(<IdType>[2, 3, 4]));
     });
 
-    test('first id > 1 fills the leading gap', () async {
+    test('first id > 0 fills the leading gap from 0', () async {
       final repo = ErmesMessageControlRepository()..idArrived(4);
 
-      expect(repo.numberOfMissingIds(), equals(3));
-      expect(await repo.idsToRequest(), equals(<IdType>[1, 2, 3]));
+      expect(repo.numberOfMissingIds(), equals(4));
+      expect(await repo.idsToRequest(), equals(<IdType>[0, 1, 2, 3]));
     });
 
     test(
       'late delivery of a previously missing id removes it from the gap set',
       () async {
         final repo = ErmesMessageControlRepository()
+          ..idArrived(0)
           ..idArrived(1)
           ..idArrived(4)
           ..idArrived(2);
@@ -124,6 +132,7 @@ void main() {
 
     test('double-delivery of an already-cleared id is ignored', () async {
       final repo = ErmesMessageControlRepository()
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5)
         ..idArrived(2);
@@ -139,6 +148,7 @@ void main() {
       final calls = <List<IdType>>[];
       final repo = ErmesMessageControlRepository()
         ..setCallbackIdsToRequest((ids) async => calls.add(ids))
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(4);
       expect(repo.getLastReceivedId(), equals(1));
@@ -150,6 +160,7 @@ void main() {
 
     test('clear() empties the missing-id set', () async {
       final repo = ErmesMessageControlRepository()
+        ..idArrived(0)
         ..idArrived(1)
         ..idArrived(5);
 
