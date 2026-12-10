@@ -98,9 +98,11 @@ class SignalErmes implements ISignalErmes {
     idSignaling = parts[9];
   }
 
+  /// RFC section 6.1: a signal whose expiration is not later than now is
+  /// expired.
   @override
   bool isExpired() =>
-      DateTime.now().millisecondsSinceEpoch ~/ 1000 >
+      DateTime.now().millisecondsSinceEpoch ~/ 1000 >=
       epochTimestampExpireConversation;
 
   @override

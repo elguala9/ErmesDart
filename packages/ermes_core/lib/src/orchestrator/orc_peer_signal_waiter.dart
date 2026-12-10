@@ -4,6 +4,7 @@ import 'package:iermes/iermes.dart';
 
 import '../support/exceptions.dart';
 import 'ermes_signal_last_seen_store.dart';
+import 'ermes_signal_validator.dart';
 
 /// Polls the relay for a usable peer signal while keeping our own signal
 /// fresh, so two peers waiting on each other always see a live counterpart.
@@ -38,12 +39,16 @@ class OrcPeerSignalWaiter {
   /// Newest accepted signal start per counterpart.
   final IErmesSignalLastSeenStore lastSeen;
 
+  /// RFC section 6.1 rule set shared with the other signal consumers.
+  late final IErmesSignalValidator validator =
+      ErmesSignalValidatorFactory.create(
+        ErmesSignalValidatorInput(lastSeen: lastSeen),
+      );
+
   /// Seconds a signal start may lie in the future before it is rejected as
   /// not yet valid: absorbs clock skew between peers.
-  static const int clockSkewToleranceSeconds = 30;
-
-  /// Declared republish periods a peer signal may be old before it is stale.
-  static const int _maxSignalAgeFactor = 2;
+  static const int clockSkewToleranceSeconds =
+      ErmesSignalValidator.clockSkewToleranceSeconds;
 
   /// Waits for a usable signal of [peer], republishing [ourSignal] every
   /// half of its declared period. Throws [CoreException] after
@@ -71,21 +76,14 @@ class OrcPeerSignalWaiter {
     );
   }
 
-  /// True when [s] is unexpired, already valid, not our own reflected signal
-  /// and not stale; with [peer], also not older than the last signal
-  /// accepted for that counterpart.
+  /// True when [s] passes the RFC section 6.1 rule set (see
+  /// [IErmesSignalValidator.isUsable]) against our own [ourSignal]; with
+  /// [peer], also not older than the last signal accepted for it.
   bool isUsable(ISignalErmes s, ISignalErmes ourSignal, {IdPeer? peer}) =>
-      !s.isExpired() &&
-      !_isSelfSignal(s, ourSignal) &&
-      !_isStale(s) &&
-      !_isNotYetValid(s) &&
-      (peer == null || !lastSeen.isRegression(peer, s));
+      validator.isUsable(s, ownIdSignaling: ourSignal.idSignaling, peer: peer);
 
   /// Records [s] as the newest accepted signal of [peer] and returns it.
-  ISignalErmes accept(IdPeer peer, ISignalErmes s) {
-    lastSeen.record(peer, s);
-    return s;
-  }
+  ISignalErmes accept(IdPeer peer, ISignalErmes s) => validator.accept(peer, s);
 
   Future<void> _republishIfDue(
     IdPeer peer,
@@ -103,27 +101,4 @@ class OrcPeerSignalWaiter {
       // Best-effort: retried at the next due tick.
     }
   }
-
-  /// True when [s] is older than [_maxSignalAgeFactor] declared periods: a
-  /// leftover of a process that stopped advertising, even if not expired.
-  /// Signals declaring no period keep the expiry-only behaviour.
-  bool _isStale(ISignalErmes s) {
-    if (s.secondsIntervalOpening <= 0) {
-      return false;
-    }
-    final age = _now() - s.epochTimestampStartConversation;
-    return age > _maxSignalAgeFactor * s.secondsIntervalOpening;
-  }
-
-  /// True when [s] starts more than [clockSkewToleranceSeconds] from now.
-  bool _isNotYetValid(ISignalErmes s) =>
-      s.epochTimestampStartConversation > _now() + clockSkewToleranceSeconds;
-
-  static int _now() => DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
-
-  /// True when [candidate] was published by us. RFC section 6.1: compare
-  /// IdSignaling only; (address, port) equality MUST NOT be used, since peers
-  /// behind one NAT can share an endpoint and our own mapping can change.
-  bool _isSelfSignal(ISignalErmes candidate, ISignalErmes ours) =>
-      candidate.idSignaling == ours.idSignaling;
 }

@@ -51,7 +51,6 @@ class OrcConnectionOpener {
   final IErmesBookService<BookData> bookService;
   final bool enableEncryption;
   final int connectionTimeoutMs;
-
   final IKeyExchange? _keyExchange;
 
   /// Signal-derived shared secrets (shared by `OrcErmes` across re-dials).
@@ -61,22 +60,21 @@ class OrcConnectionOpener {
   final OrcConnectionContinuity continuity;
   /// Flags peers unreachable behind a symmetric NAT (shared by `OrcErmes`).
   final OrcSymmetricNatDetector natDetector;
-
   final IErmesSignalLastSeenStore? _lastSeen; // shared across openers
 
   /// Waits for the peer signal while keeping ours fresh on the relay.
-  late final OrcPeerSignalWaiter _signalWaiter = OrcPeerSignalWaiter(
+  late final OrcPeerSignalWaiter signalWaiter = OrcPeerSignalWaiter(
       signalingServer, publishOwnSignal, lastSeen: _lastSeen);
 
   /// Watches each fresh dial for a live connection or a fresher signal.
   late final OrcFresherSignalWatcher _watcher =
-      OrcFresherSignalWatcher(signalingServer, _signalWaiter);
+      OrcFresherSignalWatcher(signalingServer, signalWaiter);
 
   /// Runs the handshake and returns one Connection per address family that
   /// is available on both peers, except the families in [skip] (already
   /// live). A family whose dial fails is dropped without affecting the
   /// others; the call throws only when no family could be established.
-  /// A [staticPeerSignal] (RFC 6.2) is dialed directly, without the relay.
+  /// A [staticPeerSignal] (RFC 6.2) is validated, then dialed directly.
   Future<Map<ErmesConnectionContext, ErmesPeer>> open(
     IdPeer peer,
     void Function(TypeOfData data, IdPeer from) onData,
@@ -85,6 +83,8 @@ class OrcConnectionOpener {
     ISignalErmes? staticPeerSignal,
   }) async {
     natDetector.assertAllowed(peer);
+    if (staticPeerSignal != null)
+      await acceptStatic(peer, staticPeerSignal);
     try {
       if (staticPeerSignal != null) {
         return await openStatic(
@@ -107,7 +107,7 @@ class OrcConnectionOpener {
   ) async {
     final ourSignal = await publishOwnSignal(peer);
 
-    var peerSignal = await _signalWaiter.wait(peer, ourSignal);
+    var peerSignal = await signalWaiter.wait(peer, ourSignal);
     var dialed = await dialAll(peer, peerSignal, onData, skip, ourSignal);
 
     // Re-dial when the peer republishes a fresher signal: the mapping we

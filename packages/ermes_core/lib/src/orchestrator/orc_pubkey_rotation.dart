@@ -3,6 +3,7 @@ import 'package:ermes_cipher/ermes_cipher.dart';
 import 'package:iermes/iermes.dart';
 
 import '../peer_connection/ermes_pubkey_rotator.dart';
+import 'ermes_signal_validator.dart';
 import 'orc_signal_cipher_applier.dart';
 
 /// Inputs wiring an [ErmesPubKeyRotator] into `OrcErmes`.
@@ -57,8 +58,10 @@ ErmesPubKeyRotator? buildOrcPubKeyRotator(OrcPubKeyRotationInput input) {
 
 /// Reads [peer]'s current signal and, when it re-publishes the same
 /// IdSignaling with a new public key (RFC 8.6 out-of-band rotation),
-/// re-derives the session keys. Older signals are ignored. Best-effort:
-/// a relay read failure is swallowed. Returns whether keys were re-derived.
+/// re-derives the session keys. A signal failing the RFC 6.1 rule set
+/// (expired, stale, our own, older than the last seen) is never trusted
+/// (RFC 8.6). Best-effort: a relay read failure is swallowed. Returns
+/// whether keys were re-derived.
 Future<bool> rederiveOnRepublishedSignal(
   IErmesSignalingServer server,
   OrcSignalCipherApplier? applier,
@@ -70,12 +73,19 @@ Future<bool> rederiveOnRepublishedSignal(
   }
   try {
     final signal = await server.getSignal(peer, forceRefresh: true);
-    if (lastSeen.isRegression(peer, signal)) {
+    final validator = ErmesSignalValidatorFactory.create(
+      ErmesSignalValidatorInput(lastSeen: lastSeen),
+    );
+    if (!validator.isUsable(
+      signal,
+      ownIdSignaling: await server.getIdAccount(),
+      peer: peer,
+    )) {
       return false;
     }
     final changed = applier.applyIfRotated(peer, signal);
     if (changed) {
-      lastSeen.record(peer, signal);
+      validator.accept(peer, signal);
     }
     return changed;
   } on Object {

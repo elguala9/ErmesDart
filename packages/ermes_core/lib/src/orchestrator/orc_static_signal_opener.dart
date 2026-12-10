@@ -3,15 +3,29 @@ import 'dart:async';
 import 'package:iermes/iermes.dart';
 
 import '../peer_connection/ermes_peer.dart';
+import '../support/exceptions.dart';
 import 'orc_ermes_connection_opener.dart';
 import 'orc_fresher_signal_watcher.dart';
 import 'orc_opener_dialer.dart';
 
 /// Out-of-band dialing (RFC ermes-protocol section 6.2).
 extension OrcStaticSignalOpener on OrcConnectionOpener {
-  /// Dials every common family from [signal] without reading or writing the
-  /// relay, waits up to the watch budget for a live Connection and feeds the
-  /// symmetric-NAT detector.
+  /// Applies the RFC section 6.1 rule set to a locally supplied [signal]
+  /// (section 6.2) and records it as accepted for [peer]. Throws
+  /// [CoreException] when the signal is expired, stale, not yet valid, our
+  /// own, declares no republish period or regresses: nothing is dialed.
+  Future<void> acceptStatic(IdPeer peer, ISignalErmes signal) async {
+    final validator = signalWaiter.validator;
+    final own = await signalingServer.getIdAccount();
+    if (!validator.isUsable(signal, ownIdSignaling: own, peer: peer)) {
+      throw CoreException('Static peer signal rejected (RFC 6.1, 6.2)');
+    }
+    validator.accept(peer, signal);
+  }
+
+  /// Dials every common family from [signal] (already validated by
+  /// [acceptStatic]) without reading or writing the relay, waits up to the
+  /// watch budget for a live Connection and feeds the symmetric-NAT detector.
   Future<Map<ErmesConnectionContext, ErmesPeer>> openStatic(
     IdPeer peer,
     ISignalErmes signal,
@@ -36,8 +50,10 @@ extension OrcStaticSignalOpener on OrcConnectionOpener {
     Future<void> Function(IdPeer peer) onPeerDisconnect,
   ) async {
     try {
-      natDetector.record(peer,
-          connected: dialed.values.any((c) => c.isConnected()));
+      natDetector.record(
+        peer,
+        connected: dialed.values.any((c) => c.isConnected()),
+      );
     } on ErmesSymmetricNatException {
       for (final connection in dialed.values) {
         await connection.dispose();
