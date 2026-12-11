@@ -39,6 +39,34 @@ counterpart's most recent matching event from one or more relays.
 - A peer **SHOULD** poll for the counterpart's signal for a bounded period
   and give up (rather than poll indefinitely) if no valid signal appears.
 
+### 2.1 Event format
+
+An implementation of this backend publishes each signal as a Nostr
+**addressable (parameterized replaceable) event**, so that a relay keeps
+only the latest signal per author and address instead of every
+re-publication:
+
+- **kind:** `30078` (application-specific data, NIP-78). A peer **MUST NOT**
+  publish signals as regular (non-replaceable) events.
+- **`d` tag:** `ermes-signal` for a signal addressed to any counterpart, or
+  `ermes-signal:<IdSignaling of the counterpart>` for a signal directed to
+  one counterpart. Each re-publication with the same `d` tag replaces the
+  previous one.
+- **`encoding` tag:** `gzip` when the content is gzip-compressed and then
+  base64-encoded, `plain` when it is the signal text as is. The encoding
+  **MUST NOT** be signalled by using a different kind.
+- **content:** the signal (§6.1 of the core specification) in the stated
+  encoding.
+- **author:** the event's `pubkey` **MUST** equal the `IdSignaling` carried
+  inside the signal. A receiver **MUST** discard an event whose author does
+  not match the signal's `IdSignaling`, before applying §3. Because Nostr
+  events are signed, this binds each signal to the key that controls that
+  `IdSignaling` and prevents a third party from publishing a signal on a
+  peer's behalf.
+
+A reader retrieves a counterpart's signal by filtering on kind `30078`,
+`authors` = the counterpart's `IdSignaling` and the expected `d` tag.
+
 ## 3. Validation
 
 A signal retrieved from Nostr is validated exactly as any other signal: the

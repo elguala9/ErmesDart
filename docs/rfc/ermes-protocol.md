@@ -128,6 +128,15 @@ single disconnect as permanent. This reconnect behavior is ERMES peer
 behavior layered above SHSP, distinct from any keep-alive/retry SHSP itself
 performs underneath a still-open connection.
 
+A reconnect **continues the same Connection**: it replaces only the SHSP
+transport. Both peers **MUST** keep the message `id` sequence (§9), the
+gap-tracking state, the id→envelope mapping (§10), the session keys (§8)
+and any partially reassembled `refId` groups (§7.3) across the reconnect.
+A peer **MUST NOT** restart its `id` sequence or reuse an already issued
+`id` because of a reconnect. A new Connection, with fresh state, starts
+only when the Connection is explicitly closed or when the counterpart has
+restarted (detected through a new signal from it, §6.1).
+
 ## 6. Signaling / Rendezvous (MAY)
 
 ERMES needs some way for two peers to learn each other's `IdSignaling`,
@@ -503,8 +512,11 @@ lookup depends on).
 A peer **MUST** rotate its outbound session key after the message-count
 interval fixed for the connection's negotiated minor version (§7.5). This
 interval is not a per-peer tuning choice (see §7.5); a peer **MUST NOT**
-use a different cadence than the one its negotiated `Y` fixes. A
-rotated-in key **MUST** be usable for decryption by the receiver strictly
+use a different cadence than the one its negotiated `Y` fixes. The count
+covers every envelope the peer **sends** under the current outbound key:
+data messages, each fragment of a fragmented message (§7.3), and service
+messages alike, i.e. every message `id` the peer issues. Received messages
+**MUST NOT** be counted. A rotated-in key **MUST** be usable for decryption by the receiver strictly
 after it is delivered via §7.4, and a peer **SHOULD** retain a prior key
 for some grace period so that messages already in flight under the old key
 are not rejected as undecryptable.
