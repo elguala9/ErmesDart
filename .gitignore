@@ -74,8 +74,6 @@ nat-test-logs/
 peer_a_local*
 peer_b_local*
 
-.speedy
-.speedy-text
 
 
 # Local dependency overrides (not versioned)
