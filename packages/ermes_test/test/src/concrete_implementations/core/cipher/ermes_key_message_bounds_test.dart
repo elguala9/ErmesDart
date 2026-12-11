@@ -82,6 +82,26 @@ void testKeyMessageBounds() {
       expect(stats.toString(), contains('keyBounds=2'));
     });
 
+    test('a bounds-rejected frame does not block a later valid copy', () {
+      final peer = _receiver(
+        ErmesPeerCipher()
+          ..addDecryptCipher(k1, startMessage: 10, endMessage: 20),
+      );
+      final processed = <String>{};
+      final early = _frame(k1, 9);
+      final decoded = decodeMessageEnvelope(early, peer, processed);
+      expect(decoded, isNotNull);
+      final inner = uint8ArrayToObject<InternalMessage>(decoded!.plainBytes);
+      expect(
+        isWithinKeyBounds(decoded, peer, inner, processedHashes: processed),
+        isFalse,
+      );
+      expect(processed, isNot(contains(decoded.hash)));
+      // The same bytes are decodable again instead of dropped as duplicate.
+      expect(decodeMessageEnvelope(early, peer, processed), isNotNull);
+      expect(stats.dropDuplicate, 0);
+    });
+
     test('absent endMessage is open-ended', () {
       final cipher = ErmesPeerCipher()..addDecryptCipher(k1, startMessage: 5);
       expect(cipher.isIdInKeyBounds(k1.keyId, 4), isFalse);

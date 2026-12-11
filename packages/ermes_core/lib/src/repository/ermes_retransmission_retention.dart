@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:iermes/iermes.dart';
 
 /// Retention window of the retransmission mapping fixed by protocol
 /// version 3.0 (RFC sections 7.5 and 10.2).
 final Duration ermesRetransmissionRetention =
     ErmesProtocolParameters.current.retentionWindow;
+
+/// Period of the background sweep evicting expired entries nobody
+/// retrieves or acknowledges (RFC section 10.2).
+const Duration ermesRetransmissionSweepInterval = Duration(seconds: 60);
 
 /// Applies the RFC section 10.2 eviction rules to the outbound
 /// retransmission mapping held in [storage] (cache and persistent storage):
@@ -69,11 +75,40 @@ class ErmesRetransmissionRetention {
     }
   }
 
-  /// Evicts every entry older than [window].
-  Future<void> evictExpired() async {
+  /// Evicts every entry older than [window]; queued like
+  /// [evictAcknowledged].
+  Future<void> evictExpired() => _evicting = _evicting
+      .then((_) {}, onError: (Object _) {})
+      .then((_) => _evictExpired());
+
+  Future<void> _evictExpired() async {
     for (final id in await storage.listOfIds()) {
       await retrieve(id);
     }
+  }
+
+  Timer? _sweep;
+
+  /// Runs [evictExpired] every [interval] until [stopSweep]; restarts if
+  /// running. Without it, an entry nobody retrieves or acknowledges would
+  /// outlive the retention window.
+  void startSweep([Duration interval = ermesRetransmissionSweepInterval]) {
+    _sweep?.cancel();
+    _sweep = Timer.periodic(interval, (_) => unawaited(_sweepOnce()));
+  }
+
+  Future<void> _sweepOnce() async {
+    try {
+      await evictExpired();
+    } on Exception {
+      // Best-effort: retried at the next tick.
+    }
+  }
+
+  /// Stops the sweep started by [startSweep].
+  void stopSweep() {
+    _sweep?.cancel();
+    _sweep = null;
   }
 
   bool _isExpired(MessageRootStorage root) {

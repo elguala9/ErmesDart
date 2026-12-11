@@ -9,7 +9,8 @@ class ErmesSignalRepublisherInput {
     required this.handler,
     this.localPublicKey,
     this.minInterval = const Duration(seconds: 30),
-  });
+    DateTime Function()? now,
+  }) : now = now ?? DateTime.now;
 
   final IErmesSignalingServer server;
   final IErmesSignalingHandler<Object?> handler;
@@ -19,9 +20,18 @@ class ErmesSignalRepublisherInput {
 
   /// Minimum time between two publishes (flapping guard).
   final Duration minInterval;
+
+  /// Clock; injectable for tests.
+  final DateTime Function() now;
 }
 
-/// Publishes a new signal once per NAT mapping change.
+/// Share of a signal's refresh horizon after which it is republished.
+const double signalRefreshRatio = 0.8;
+
+/// Publishes a new signal once per NAT mapping change, and refreshes the
+/// published one before it goes stale or expires (RFC ermes-signaling-nostr
+/// section 2, RFC 6.1), so a connected idle peer always has a valid signal
+/// on the relay.
 class ErmesSignalRepublisher implements IErmesSignalRepublisher {
   ErmesSignalRepublisher._(this._input);
 
@@ -31,6 +41,7 @@ class ErmesSignalRepublisher implements IErmesSignalRepublisher {
   final ErmesSignalRepublisherInput _input;
   String? _lastEndpoint;
   DateTime? _lastPublish;
+  Duration? _refreshAfter;
   bool _busy = false;
   Timer? _timer;
 
@@ -54,23 +65,43 @@ class ErmesSignalRepublisher implements IErmesSignalRepublisher {
       await _input.server.getIdAccount(),
     );
     final endpoint = _endpointOf(signal);
-    if (endpoint == _lastEndpoint || _isFlapping()) {
+    final changed = endpoint != _lastEndpoint;
+    if (changed ? _isFlapping() : !_isDueForRefresh()) {
       return false;
     }
     await _input.server.setSignal(signal);
     _lastEndpoint = endpoint;
-    _lastPublish = DateTime.now();
+    _lastPublish = _input.now();
+    _refreshAfter = refreshHorizonOf(signal) * signalRefreshRatio;
     return true;
   }
 
   bool _isFlapping() {
     final last = _lastPublish;
+    return last != null && _input.now().difference(last) < _input.minInterval;
+  }
+
+  bool _isDueForRefresh() {
+    final last = _lastPublish;
+    final after = _refreshAfter;
     return last != null &&
-        DateTime.now().difference(last) < _input.minInterval;
+        after != null &&
+        _input.now().difference(last) >= after;
   }
 
   String _endpointOf(ISignalErmes s) =>
       '${s.ipv4}:${s.ipv4Port}|${s.ipv6}:${s.ipv6Port}';
+
+  /// Time after which [signal] is no longer usable by a receiver: the
+  /// shorter of its lifetime (expire - start) and its republish period
+  /// `secondsIntervalOpening` (a receiver drops it as stale at twice that).
+  static Duration refreshHorizonOf(ISignalErmes signal) {
+    final lifetime = signal.epochTimestampExpireConversation -
+        signal.epochTimestampStartConversation;
+    final period = signal.secondsIntervalOpening;
+    final seconds = period > 0 && period < lifetime ? period : lifetime;
+    return Duration(seconds: seconds);
+  }
 
   @override
   void start(Duration interval) {

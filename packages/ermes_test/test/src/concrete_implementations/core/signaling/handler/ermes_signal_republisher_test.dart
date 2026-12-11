@@ -48,16 +48,20 @@ void testErmesSignalRepublisher() {
     late _MovableHandler handler;
     late IErmesSignalingServer server;
 
+    late DateTime clock;
+
     IErmesSignalRepublisher build(Duration minInterval) =>
         ErmesSignalRepublisherFactory.create(
           ErmesSignalRepublisherInput(
             server: server,
             handler: handler,
             minInterval: minInterval,
+            now: () => clock,
           ),
         );
 
     setUp(() async {
+      clock = DateTime.utc(2026, 12, 11);
       store = {};
       final peer = await createInMemoryPeer(
         keyPair: testKeyPairOf(id),
@@ -99,6 +103,40 @@ void testErmesSignalRepublisher() {
       expect(await r.checkNow(), isFalse);
       handler.port = 40003;
       expect(await r.checkNow(), isFalse);
+    });
+
+    test('a stable mapping is refreshed before the signal goes stale',
+        () async {
+      final r = build(const Duration(seconds: 30));
+      expect(await r.checkNow(), isTrue);
+      // Default period 60 s: refreshed at 80% (48 s), not before.
+      clock = clock.add(const Duration(seconds: 47));
+      expect(await r.checkNow(), isFalse);
+      clock = clock.add(const Duration(seconds: 1));
+      expect(await r.checkNow(), isTrue);
+      expect(await r.checkNow(), isFalse);
+    });
+
+    test('refresh horizon is the shorter of period and lifetime', () {
+      final s = SignalErmes(
+        idSignaling: id,
+        ipv4Port: '1',
+        ipv4: '127.0.0.1',
+        ipv6Port: '',
+        ipv6: '',
+        publicKey: '',
+        epochTimestampStartConversation: 1000,
+        epochTimestampExpireConversation: 1600,
+      );
+      expect(
+        ErmesSignalRepublisher.refreshHorizonOf(s),
+        const Duration(seconds: 60),
+      );
+      s.secondsIntervalOpening = 900;
+      expect(
+        ErmesSignalRepublisher.refreshHorizonOf(s),
+        const Duration(seconds: 600),
+      );
     });
   });
 }

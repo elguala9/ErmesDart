@@ -6,8 +6,9 @@ const Duration defaultSignalRepublishMinInterval = Duration(seconds: 30);
 
 /// Configuration of the signal republisher started by `OrcErmes` (RFC
 /// ermes-signaling-nostr section 2): our public endpoint is rediscovered
-/// every [checkInterval] and a fresh signal is published only when it
-/// changed, never twice within [minInterval].
+/// every [checkInterval] and a fresh signal is published when it changed
+/// (never twice within [minInterval]) or when the published one is about to
+/// go stale or expire.
 class OrcSignalRepublishSettings {
   /// On by default with a 60 s check and a 30 s flapping guard.
   const OrcSignalRepublishSettings({

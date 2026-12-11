@@ -151,8 +151,9 @@ signal record from one peer to another satisfies this section.
 A signal **MUST** contain at minimum:
 
 - the publishing peer's `IdSignaling` (§2),
-- the publishing peer's encryption public key (§2), used for key agreement
-  (§6.3) and independent of `IdSignaling`,
+- when the peer uses encryption (§8.5), the publishing peer's encryption
+  public key (§2), used for key agreement (§6.3) and independent of
+  `IdSignaling`; a peer that does not encrypt leaves it empty,
 - a reachable `(address, port)` pair for IPv4, for IPv6, or independent
   pairs for both — at least one family's pair **MUST** be genuinely
   reachable; a signal MAY leave the pair for an unsupported family empty,
@@ -196,6 +197,11 @@ interpreted as follows:
   is normative for version `3.0`.
 - A receiving peer **MUST** reject a signal whose
   `epochTimestampExpireConversation` is not later than `now`.
+- A receiving peer **MUST** reject a signal whose `secondsIntervalOpening`
+  is not greater than `0`.
+- A peer **SHOULD** keep its published signal valid for as long as it is
+  running, also while connected: it republishes before the signal goes
+  stale or expires, not only when its endpoint changes.
 - `secondsIntervalWindow` is **reserved** for version `3.0`: a sender
   **SHOULD** set it to its default value of 10 seconds, and a receiver
   **MUST NOT** derive any acceptance decision from it.
@@ -247,10 +253,17 @@ single top-level object carrying exactly the following fields:
 | Field                 | Presence                        | Meaning |
 |-----------------------|----------------------------------|---------|
 | `v`                   | MUST                              | Envelope version tag, `X.Y` (major.minor — see below). The current value is `3.0`; the inner payload always uses the single-level shape of §7.2. A receiver **MUST** branch its parsing on the major component `X`. There is no unversioned form: a receiver **MUST** discard an envelope whose `v` is absent or malformed, or whose major it does not support, and **MUST NOT** treat an absent `v` as any default version. |
-| `integrityCheckValue` | MUST                              | A hash computed over the serialized inner payload (§7.2) **before** any encryption is applied. Carried as an opaque string. |
+| `integrityCheckValue` | MUST                              | The SHA-256 hash of the serialized inner payload (§7.2), computed **before** any encryption is applied, carried as a lowercase hexadecimal string (64 characters). |
 | `message`             | present iff no session key is used | The inner payload (§7.2), serialized in the clear, inline in the envelope. |
 | `messageSerialized`   | present iff a session key is used  | The inner payload (§7.2), serialized and then encrypted; carried as an opaque byte string. |
 | `digest`              | present iff `messageSerialized` is present | An identifier, chosen by the sender's cipher, of the specific session key (§8.2) used to encrypt `messageSerialized`. |
+
+**Encodings.** The envelope and the inner payload (§7.2) are JSON objects
+encoded as UTF-8. Byte strings are carried as JSON strings: `messageSerialized`
+and the `data` field of data and chunk messages in standard base64
+(RFC 4648 §4, with padding); `digest` in lowercase hexadecimal. Message ids
+are JSON integers. The `start` and `expiration` fields of `newkey` (§7.4)
+are ISO-8601 date-time strings.
 
 `v` versions the ERMES envelope only, and is unrelated to SHSP's own
 handshake version (§5): SHSP negotiates and versions its handshake under
@@ -350,11 +363,22 @@ The body (the value of the `message` field) **MUST** be one of:
   | `newpubkey`   | Public-key rotation (§8.6)       | `key` |
   | *(see note)*  | Array request (§9.3)             | `arrayId` |
   | `gone`        | Retransmission unavailable (§10.2) | `arrayId` |
+  | `v`           | Version advert (§7.1)            | `version`, `ack` |
 
   A sender **SHOULD** tag an array-request with a distinct `reason` (e.g.
   `array`); a receiver **SHOULD** recognize an array-request primarily by
   the presence of `arrayId` rather than by requiring an exact `reason`
   match, since not every implementation reserves a matching literal for it.
+
+  A **version advert** (`reason: v`) is the message §7.1 requires each peer
+  to send first on a new connection. `version` is the single highest `X.Y`
+  string the sender supports; `ack` is a boolean, `true` when the sender
+  has already received the counterpart's advert (so the receiver need not
+  answer it), `false` otherwise. A peer **SHOULD** resend its advert at a
+  short interval until it has received the counterpart's, and **MUST**
+  treat the connection as permanently failed (as for an `X` mismatch) when
+  no advert has arrived within 10 seconds. A peer **MUST NOT** send data or
+  chunk messages before the version is agreed.
 
   A `gone` message is the counterpart's answer to an array-request (§9.3)
   or an acknowledge-implied gap (§9.2) that named one or more ids it can no
@@ -547,7 +571,8 @@ it occurs, stays short.
 
 ### 8.6 Encryption public-key rotation
 
-A peer **MUST** rotate its encryption public key (§2) after the elapsed-time
+A peer that uses encryption (§8.5) **MUST** rotate its encryption public
+key (§2) after the elapsed-time
 interval fixed for the connection's negotiated minor version (§7.5). To do
 so it **MUST** generate a new ECDH key pair and announce the new public half
 both in-band and out-of-band:
@@ -587,8 +612,11 @@ expected, implying earlier ids were skipped) as missing.
 
 A peer **SHOULD** periodically send an acknowledge service message (§7.2,
 `reason: a`) carrying exactly two fields: `ackCurrentId`, its own current
-highest sent message `id`, and `ackLastReceivedId`, the highest id it has
-received from the counterpart. On receipt, a peer **MUST** compute the
+highest sent message `id`, and `ackLastReceivedId`, the highest
+**contiguous** id it has received from the counterpart (§9.1). Either field
+**MAY** be `null`: `ackCurrentId` before the peer has sent any message,
+`ackLastReceivedId` while id `0` from the counterpart is still missing. A
+`null` field implies no gap and evicts nothing. On receipt, a peer **MUST** compute the
 implied gap (its own current id minus the counterpart's `ackLastReceivedId`)
 and, when positive, **SHOULD** proactively resend the messages in that
 range without waiting to be asked.

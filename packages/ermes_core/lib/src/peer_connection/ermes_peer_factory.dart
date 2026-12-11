@@ -28,7 +28,7 @@ class ErmesPeerConfig {
     this.maxBufferSize,
     this.maxMessageSize,
     this.enableEncryption = true,
-    this.versionNegotiation,
+    this.versionNegotiation = const ErmesVersionNegotiationOptions(),
     this.chunkGroups,
   });
 
@@ -69,7 +69,8 @@ class ErmesPeerConfig {
   /// Enable encryption for peer communication (default: true)
   final bool enableEncryption;
 
-  /// RFC 7.1 version negotiation; null disables it.
+  /// RFC 7.1 version negotiation, on by default (the advert is mandatory);
+  /// only an explicit null disables it.
   final ErmesVersionNegotiationOptions? versionNegotiation;
 
   /// Reassembly groups kept across reconnects (RFC 5); null starts empty.

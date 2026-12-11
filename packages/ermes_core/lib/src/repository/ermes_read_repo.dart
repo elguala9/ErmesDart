@@ -99,7 +99,12 @@ class ErmesReadRepo with ErmesReadRepoListeners, ErmesReadRepoChunking {
       }
       final inner = uint8ArrayToObject<InternalMessage>(decoded.plainBytes);
       final gate = _negotiation;
-      if (isWithinKeyBounds(decoded, _repository.cipherKey, inner) &&
+      if (isWithinKeyBounds(
+            decoded,
+            _repository.cipherKey,
+            inner,
+            processedHashes: _processedHashes,
+          ) &&
           (gate == null || await admitEnvelope(gate, decoded.version, inner))) {
         await _handleMessageType(inner);
       }

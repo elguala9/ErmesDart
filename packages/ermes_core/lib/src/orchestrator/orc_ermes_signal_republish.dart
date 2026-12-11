@@ -9,13 +9,13 @@ import 'orc_ermes_maintenance.dart';
 import 'orc_ermes_passthrough.dart';
 import 'orc_signal_republish_settings.dart';
 
-/// Republishes our signal when the NAT mapping changes (RFC
+/// Republishes our signal when the NAT mapping changes and refreshes it
+/// before it goes stale or expires, also while connected and idle (RFC
 /// ermes-signaling-nostr section 2): started by the first [openConnection],
 /// stopped by [destroy].
 ///
-/// The republisher publishes only on an endpoint change, so the key-rotation
-/// republish (same endpoint, new key) never triggers a second publish; the
-/// rotated key is read at each check and carried by the next one.
+/// A key rotation alone (same endpoint, new key) does not trigger a publish;
+/// the rotated key is read at each check and carried by the next one.
 mixin OrcErmesSignalRepublish
     on
         OrcErmesCallbacks,

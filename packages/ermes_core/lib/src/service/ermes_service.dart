@@ -139,8 +139,7 @@ class ErmesService
     if (_isClosed) {
       return;
     }
-    _missing.stop();
-    _ack.stop();
+    _stopPeriodicChecks();
     versionNegotiation?.dispose();
     _repository.destroy();
     _isClosed = true;

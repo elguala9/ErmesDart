@@ -20,14 +20,26 @@ extension _ErmesServiceDispatch on ErmesService {
         isOpen: () => !isConnectionClosed && isOpen(),
       );
 
-  /// Starts the missing-id check and the periodic acknowledge on the same
-  /// interval; both need message control to be meaningful.
+  /// Starts the periodic work: the retransmission sweep (RFC 10.2), and
+  /// the missing-id check and acknowledge on [intervalMs], both of which
+  /// need message control to be meaningful.
   void _startPeriodicChecks(int? intervalMs) {
-    if (intervalMs == null || ermesMessageControlService == null) {
+    if (intervalMs == null) {
+      return;
+    }
+    ermesSendRepo.retention.startSweep();
+    if (ermesMessageControlService == null) {
       return;
     }
     _missing.start(intervalMs);
     _ack.start(intervalMs);
+  }
+
+  /// Stops everything [_startPeriodicChecks] started.
+  void _stopPeriodicChecks() {
+    _missing.stop();
+    _ack.stop();
+    ermesSendRepo.retention.stopSweep();
   }
 
   /// After each processed data message: counts it towards the threshold

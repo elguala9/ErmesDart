@@ -114,6 +114,28 @@ void testErmesRetentionEviction() {
       expect(await sendRepo.storageRoot.retrieve(fresh.first), isNotNull);
     });
 
+    test('periodic sweep empties a store nobody retrieves or acks',
+        () async {
+      await sendData(3);
+      now = now.add(const Duration(seconds: 3601));
+      sendRepo.retention.startSweep(const Duration(milliseconds: 10));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      sendRepo.retention.stopSweep();
+      expect(await sendRepo.storageRoot.listOfIds(), isEmpty);
+    });
+
+    test('sweep keeps entries younger than the window', () async {
+      final ids = await sendData(2);
+      sendRepo.retention.startSweep(const Duration(milliseconds: 10));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      sendRepo.retention.stopSweep();
+      expect(await sendRepo.storageRoot.listOfIds(), containsAll(ids));
+    });
+
+    test('ermesRetransmissionSweepInterval is 60 seconds', () {
+      expect(ermesRetransmissionSweepInterval, const Duration(seconds: 60));
+    });
+
     test('unstamped legacy entry is treated as expired', () async {
       final ids = await sendData(1);
       final root = await sendRepo.storageRoot.retrieve(ids.first);
