@@ -24,8 +24,8 @@ class MessageRoot implements IErmesSerializable {
 
   /// Builds a [MessageRoot] from JSON (RFC ermes-protocol, section 7.1).
   ///
-  /// `v` absent is the legacy "1.0" form; otherwise `v` must be a "X.Y"
-  /// string whose major is supported. Every major, legacy included, obeys
+  /// `v` is mandatory and must be a "X.Y" string whose major is
+  /// supported. Every major obeys
   /// the presence rule of [checkEnvelopePresence]: plaintext `message`, or
   /// `messageSerialized` with its `digest`, never both. Throws
   /// [ErmesSerializationException] on a bad version or presence violation.

@@ -13,7 +13,7 @@ enum EnvelopePayloadKind {
 ///
 /// Exactly one of `message` or `messageSerialized` must be present, and
 /// `digest` is present iff `messageSerialized` is present. The rule is the
-/// same for every major, the legacy unversioned form included. Throws
+/// same for every major. Throws
 /// [ErmesSerializationException] on any violation or wrongly typed field.
 EnvelopePayloadKind checkEnvelopePresence(Map<String, dynamic> json) {
   final hasMessage = json.containsKey('message');

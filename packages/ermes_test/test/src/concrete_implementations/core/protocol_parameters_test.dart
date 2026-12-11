@@ -36,7 +36,7 @@ void testErmesProtocolParameters() {
         throwsA(isA<ErmesValidationException>()),
       );
       expect(
-        () => ErmesProtocolParameters.forVersion(ProtocolVersion.legacy),
+        () => ErmesProtocolParameters.forVersion(const ProtocolVersion(1, 0)),
         throwsA(isA<ErmesValidationException>()),
       );
     });

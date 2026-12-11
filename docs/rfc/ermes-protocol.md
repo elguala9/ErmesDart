@@ -246,16 +246,11 @@ single top-level object carrying exactly the following fields:
 
 | Field                 | Presence                        | Meaning |
 |-----------------------|----------------------------------|---------|
-| `v`                   | MUST                              | Envelope version tag, `X.Y` (major.minor — see below). The current value is `3.0`; the inner payload always uses the single-level shape of §7.2. A receiver **MUST** branch its parsing on the major component `X`. A receiver **MAY** additionally accept a legacy, unversioned form (`v` absent, treated as `1.0`); like every other version, it follows the same `message`-or-`messageSerialized`/`digest` presence rule below and therefore has a plaintext variant too — encryption's optionality (§8.5) is universal and is not narrowed for this legacy form. |
+| `v`                   | MUST                              | Envelope version tag, `X.Y` (major.minor — see below). The current value is `3.0`; the inner payload always uses the single-level shape of §7.2. A receiver **MUST** branch its parsing on the major component `X`. There is no unversioned form: a receiver **MUST** discard an envelope whose `v` is absent or malformed, or whose major it does not support, and **MUST NOT** treat an absent `v` as any default version. |
 | `integrityCheckValue` | MUST                              | A hash computed over the serialized inner payload (§7.2) **before** any encryption is applied. Carried as an opaque string. |
 | `message`             | present iff no session key is used | The inner payload (§7.2), serialized in the clear, inline in the envelope. |
 | `messageSerialized`   | present iff a session key is used  | The inner payload (§7.2), serialized and then encrypted; carried as an opaque byte string. |
 | `digest`              | present iff `messageSerialized` is present | An identifier, chosen by the sender's cipher, of the specific session key (§8.2) used to encrypt `messageSerialized`. |
-
-A legacy, unversioned envelope is not a special case of the presence rule
-above: it carries `message` in the clear under the same condition (no
-session key established/available for that message) as any versioned
-envelope, and `messageSerialized`/`digest` otherwise.
 
 `v` versions the ERMES envelope only, and is unrelated to SHSP's own
 handshake version (§5): SHSP negotiates and versions its handshake under

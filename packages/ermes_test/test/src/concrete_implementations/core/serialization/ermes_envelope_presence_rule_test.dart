@@ -26,8 +26,8 @@ Matcher get _rejected => throwsA(isA<ErmesSerializationException>());
 
 void testErmesEnvelopePresenceRule() {
   group('Envelope presence rule (RFC 7.1)', () {
-    for (final v in <Object?>['3.0', null]) {
-      final label = v == null ? 'legacy' : 'v$v';
+    for (final v in <Object?>['3.0', '3.7']) {
+      final label = 'v$v';
       test('$label accepts plaintext message', () {
         final root = MessageRoot.fromJson(_envelope(v: v, message: true));
         expect(root.messageJson, {'k': 1});

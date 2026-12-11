@@ -31,9 +31,15 @@ void testProtocolVersion() {
       expect(v.isSupported, isTrue);
     });
 
-    test('absent value is the legacy 1.0 form', () {
-      expect(ProtocolVersion.parse(null), ProtocolVersion.legacy);
-      expect(ProtocolVersion.legacy.toString(), '1.0');
+    test('absent value is rejected (no legacy unversioned form)', () {
+      expect(
+        () => ProtocolVersion.parse(null),
+        throwsA(isA<ErmesSerializationException>()),
+      );
+    });
+
+    test('major 1 is no longer supported', () {
+      expect(ProtocolVersion.parse('1.0').isSupported, isFalse);
     });
 
     test('current version is "3.0"', () {
@@ -80,9 +86,19 @@ void testProtocolVersion() {
       }
     });
 
-    test('accepts absent v as legacy, plaintext and serialized', () {
-      expect(MessageRoot.fromJson(_serialized(null)).messageSerialized, _bytes);
-      expect(MessageRoot.fromJson(_plain(null)).messageJson, {'a': 1});
+    test('rejects absent v and "1.0", plaintext and serialized', () {
+      for (final v in <Object?>[null, '1.0']) {
+        expect(
+          () => MessageRoot.fromJson(_serialized(v)),
+          throwsA(isA<ErmesSerializationException>()),
+          reason: '$v',
+        );
+        expect(
+          () => MessageRoot.fromJson(_plain(v)),
+          throwsA(isA<ErmesSerializationException>()),
+          reason: '$v',
+        );
+      }
     });
 
     test('round-trips through toJson/fromJson', () {

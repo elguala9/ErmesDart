@@ -11,12 +11,11 @@ class ProtocolVersion {
 
   /// Parses the raw `v` value of an envelope.
   ///
-  /// An absent value ([raw] null) is the legacy unversioned form "1.0".
-  /// Anything other than a well-formed "X.Y" string throws
-  /// [ErmesSerializationException].
+  /// `v` is mandatory: an absent value ([raw] null), like anything other
+  /// than a well-formed "X.Y" string, throws [ErmesSerializationException].
   factory ProtocolVersion.parse(Object? raw) {
     if (raw == null) {
-      return legacy;
+      throw ErmesSerializationException('Envelope without version "v"');
     }
     if (raw is! String) {
       throw ErmesSerializationException(
@@ -38,11 +37,8 @@ class ProtocolVersion {
   /// The version this implementation emits.
   static const ProtocolVersion current = ProtocolVersion(3, 0);
 
-  /// The legacy unversioned envelope (absent `v`).
-  static const ProtocolVersion legacy = ProtocolVersion(1, 0);
-
   /// Majors this implementation can parse.
-  static const Set<int> supportedMajors = {1, 3};
+  static const Set<int> supportedMajors = {3};
 
   /// Major component; a change means an incompatible wire format.
   final int major;
