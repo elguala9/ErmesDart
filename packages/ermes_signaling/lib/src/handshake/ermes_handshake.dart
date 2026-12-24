@@ -3,6 +3,9 @@ import 'package:stun_shsp/stun_shsp.dart';
 
 import '../../ermes_signaling.dart';
 
+/// Simulated handshake completion delay, in milliseconds.
+const int handshakeSimulatedDelayMs = 100;
+
 typedef ErmesAsyncHandshakeInput = ({
   String publicKey,
   String privateKey,
@@ -45,7 +48,9 @@ class ErmesAsyncHandshake
 
     // Step 2: Simulate handshake completion delay
     // In production, this would involve actual protocol exchange
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await Future<void>.delayed(
+      const Duration(milliseconds: handshakeSimulatedDelayMs),
+    );
 
     // Step 3: Mark handshake as complete
     _handshakeComplete = true;

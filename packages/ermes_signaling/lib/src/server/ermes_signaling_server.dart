@@ -4,17 +4,15 @@ import 'dart:convert';
 import 'package:iermes/iermes.dart';
 import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:singleton_manager/singleton_manager.dart';
-import 'package:stun_shsp/stun_shsp.dart';
 
 import '../support/ermes_signal_type.dart';
-import '../support/exceptions.dart';
-import '../support/signal_author.dart';
+import 'ermes_signaling_server_defaults.dart';
 import 'ermes_signaling_server_factories.dart';
 import 'ermes_signaling_server_listeners.dart';
+import 'ermes_signaling_server_relay_reader.dart';
 import 'ermes_signaling_server_subscriptions.dart';
 
-/// Default number of records kept for de-duplicating received signals.
-const int defaultMaxDedupRecords = 1000;
+export 'ermes_signaling_server_defaults.dart';
 
 /// Implementation of IErmesSignalingServer using INostrSignaling.
 ///
@@ -34,7 +32,8 @@ class ErmesSignalingServer implements IErmesSignalingServer {
     required NostrKeyPair keyPair,
     int? maxDedupRecords,
   }) : accountId = keyPair.publicKey,
-       maxDedupRecords = maxDedupRecords ?? defaultMaxDedupRecords;
+       maxDedupRecords = maxDedupRecords ?? defaultMaxDedupRecords,
+       _relayReader = ErmesSignalingRelayReader(nostrSignaling: nostrSignaling);
 
   factory ErmesSignalingServer.dependencyInjectionFactory({
     String key = 'default',
@@ -66,9 +65,9 @@ class ErmesSignalingServer implements IErmesSignalingServer {
   static Future<ErmesSignalingServer> fromKeys({
     required String pubkey,
     required String privkey,
-    List<String> relayUrls = const ['wss://relay.damus.io'],
+    List<String> relayUrls = defaultRelayUrls,
     bool useCompression = false,
-    int maxDedupRecords = 1000,
+    int maxDedupRecords = defaultMaxDedupRecords,
   }) => ermesSignalingServerFromKeys(
     pubkey: pubkey,
     privkey: privkey,
@@ -81,7 +80,7 @@ class ErmesSignalingServer implements IErmesSignalingServer {
   static Future<ErmesSignalingServer> fromConfig({
     String configPath = 'nostr_config.json',
     bool useCompression = false,
-    int maxDedupRecords = 1000,
+    int maxDedupRecords = defaultMaxDedupRecords,
   }) => ermesSignalingServerFromConfig(
     configPath: configPath,
     useCompression: useCompression,
@@ -96,6 +95,9 @@ class ErmesSignalingServer implements IErmesSignalingServer {
 
   /// Maximum number of records kept for de-duplicating received signals.
   final int maxDedupRecords;
+
+  /// Reads peers' last signals from the relays.
+  final ErmesSignalingRelayReader _relayReader;
 
   /// Registry of signal, error and close listeners.
   final ErmesSignalingServerListeners _listeners =
@@ -147,7 +149,7 @@ class ErmesSignalingServer implements IErmesSignalingServer {
     final cached = _subs.cachedSignals[from];
     final usableCache = cached != null && !cached.isExpired() ? cached : null;
     try {
-      final signal = await _readRelay(from);
+      final signal = await _relayReader.read(from);
       final newest =
           usableCache != null &&
               usableCache.epochTimestampStartConversation >
@@ -165,41 +167,6 @@ class ErmesSignalingServer implements IErmesSignalingServer {
     }
   }
 
-  /// Reads [from]'s last signal from the relay. An empty answer (the relay
-  /// holds no event yet) surfaces as a [SignalingException], not an
-  /// ArgumentError from `SignalErmes.fromString`, so polling callers catch it
-  /// with `on Exception` and retry.
-  Future<SignalErmes> _readRelay(IdAccountType from) async {
-    final event = await nostrSignaling.retrieveLast(from);
-    if (event == null || event.data.isEmpty) {
-      throw SignalingException('No signal published yet for $from');
-    }
-    return _parseOrDiscard(from, event.data, event.author);
-  }
-
-  /// Parses a relay payload, discarding any event that does not respect the
-  /// wire format (e.g. a legacy 8/9-field signal still held by a public relay
-  /// from an older publisher). The discard surfaces as a [SignalingException]
-  /// — the same "no usable signal yet" state as an empty relay — so polling
-  /// callers retry instead of aborting on an [ArgumentError]. A signal whose
-  /// IdSignaling is not the event [author] is discarded the same way.
-  SignalErmes _parseOrDiscard(
-    IdAccountType from,
-    List<int> bytes,
-    NostrUserId author,
-  ) {
-    final raw = utf8.decode(bytes, allowMalformed: true);
-    final parts = raw.split('|');
-    final wellFormed =
-        parts.length == SignalErmes.fieldCount &&
-        parts[SignalErmes.fieldCount - 1].isNotEmpty &&
-        parts.sublist(5, 9).every((p) => int.tryParse(p) != null);
-    if (!wellFormed) {
-      throw SignalingException('Discarded malformed signal from $from');
-    }
-    return requireSignalAuthor(SignalErmes.fromString(raw), author);
-  }
-
   /// Publishes the given signal, optionally targeting a specific recipient.
   @override
   Future<void> setSignal(ISignalErmes signal, [IdAccountType? to]) async {
@@ -209,7 +176,7 @@ class ErmesSignalingServer implements IErmesSignalingServer {
         recipient: to,
       );
       _listeners.notifySignal(signal, to);
-    } on Object catch (e) {
+    } on Exception catch (e) {
       _listeners.notifyError(e);
       rethrow;
     }

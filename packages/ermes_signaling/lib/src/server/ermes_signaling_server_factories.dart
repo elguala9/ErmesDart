@@ -1,6 +1,7 @@
 import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:singleton_manager/singleton_manager.dart';
 
+import '../support/exceptions.dart';
 import 'ermes_signaling_server.dart';
 
 /// Prefix of the registry keys the standalone factories park their Nostr
@@ -24,7 +25,7 @@ int _factoryCallCount = 0;
 Future<ErmesSignalingServer> ermesSignalingServerFromKeys({
   required String pubkey,
   required String privkey,
-  List<String> relayUrls = const ['wss://relay.damus.io'],
+  List<String> relayUrls = defaultRelayUrls,
   bool useCompression = false,
   int maxDedupRecords = defaultMaxDedupRecords,
 }) async {
@@ -60,7 +61,7 @@ Future<ErmesSignalingServer> ermesSignalingServerFromConfig({
   final nostrSignaling = await _registerAndConnect(injection);
   final keyPair = injection.keyPair;
   if (keyPair == null) {
-    throw StateError('No Nostr key pair in $configPath');
+    throw SignalingException('No Nostr key pair in $configPath');
   }
   return ErmesSignalingServer(
     nostrSignaling: nostrSignaling,

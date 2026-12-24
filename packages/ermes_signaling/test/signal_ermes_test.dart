@@ -39,8 +39,10 @@ void main() {
 
       expect(deserialized.publicKey, equals(original.publicKey));
       expect(deserialized.ipv4, equals(original.ipv4));
-      expect(deserialized.epochTimestampStartConversation,
-          equals(original.epochTimestampStartConversation));
+      expect(
+        deserialized.epochTimestampStartConversation,
+        equals(original.epochTimestampStartConversation),
+      );
     });
 
     test('should detect expired signal', () {
@@ -80,7 +82,7 @@ void main() {
     test('should throw on invalid serialized string', () {
       expect(
         () => SignalErmes.fromString('invalid|format'),
-        throwsArgumentError,
+        throwsA(isA<SignalingException>()),
       );
     });
 
@@ -151,10 +153,7 @@ void main() {
 
   group('SignalErmesRaw', () {
     test('should create raw signal', () {
-      final raw = SignalErmesRaw(
-        signal: 'test_signal',
-        isEncrypted: false,
-      );
+      final raw = SignalErmesRaw(signal: 'test_signal', isEncrypted: false);
 
       expect(raw.signal, equals('test_signal'));
       expect(raw.isEncrypted, isFalse);
@@ -182,10 +181,7 @@ void main() {
       final serialized = raw.toString();
       expect(serialized, startsWith('sig_data|true|'));
 
-      final parsed = SignalErmesRaw(
-        signal: '',
-        isEncrypted: false,
-      );
+      final parsed = SignalErmesRaw(signal: '', isEncrypted: false);
       // ignore: cascade_invocations
       parsed.fromString('other_sig|false|');
       expect(parsed.signal, equals('other_sig'));
@@ -193,10 +189,7 @@ void main() {
     });
 
     test('getSignal returns empty SignalErmes', () {
-      final raw = SignalErmesRaw(
-        signal: 'test_signal',
-        isEncrypted: false,
-      );
+      final raw = SignalErmesRaw(signal: 'test_signal', isEncrypted: false);
       final signal = raw.getSignal();
       expect(signal, isA<SignalErmes>());
       expect(signal.publicKey, isEmpty);
@@ -204,10 +197,7 @@ void main() {
     });
 
     test('fromString handles encryptionType correctly', () {
-      final raw = SignalErmesRaw(
-        signal: '',
-        isEncrypted: false,
-      );
+      final raw = SignalErmesRaw(signal: '', isEncrypted: false);
       // ignore: cascade_invocations
       raw.fromString('signal_data|true|AES');
       expect(raw.signal, equals('signal_data'));
@@ -216,10 +206,7 @@ void main() {
     });
 
     test('fromString handles missing encryptionType', () {
-      final raw = SignalErmesRaw(
-        signal: '',
-        isEncrypted: false,
-      );
+      final raw = SignalErmesRaw(signal: '', isEncrypted: false);
       // ignore: cascade_invocations
       raw.fromString('sig|true|');
       expect(raw.signal, equals('sig'));
@@ -238,12 +225,24 @@ void main() {
     });
 
     test('toString with no encryption returns false|empty', () {
-      final raw = SignalErmesRaw(
-        signal: 'plain',
-        isEncrypted: false,
-      );
+      final raw = SignalErmesRaw(signal: 'plain', isEncrypted: false);
       final str = raw.toString();
       expect(str, equals('plain|false|null'));
+    });
+
+    test('round trip is lossless for every encryption type', () {
+      for (final algorithm in CryptoAlgorithm.values) {
+        final raw = SignalErmesRaw(
+          signal: 'sig',
+          isEncrypted: true,
+          encryptionType: algorithm,
+        );
+        final parsed = SignalErmesRaw(signal: '', isEncrypted: false)
+          ..fromString(raw.toString());
+        expect(parsed.signal, equals('sig'));
+        expect(parsed.isEncrypted, isTrue);
+        expect(parsed.encryptionType, equals(algorithm));
+      }
     });
   });
 }

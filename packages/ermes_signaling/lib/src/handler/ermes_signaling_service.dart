@@ -48,18 +48,16 @@ class ErmesSignalingService implements IErmesSignalingService {
 
   /// Returns the last received signal; throws if none is available.
   @override
-  Future<ISignalErmes> getLastSignal() async {
-    final signal = await repo.getLastSignal();
-    if (signal == null) {
-      throw SignalingException('No last signal available');
-    }
-    return signal;
-  }
+  Future<ISignalErmes> getLastSignal() => _requireSignal(repo.getLastSignal());
 
   /// Forces a refresh of the last signal; throws if none is available.
   @override
-  Future<ISignalErmes> getLastSignalForced() async {
-    final signal = await repo.getLastSignalForced();
+  Future<ISignalErmes> getLastSignalForced() =>
+      _requireSignal(repo.getLastSignalForced());
+
+  /// Awaits [pending] and returns the signal; throws if none is available.
+  Future<ISignalErmes> _requireSignal(Future<ISignalErmes?> pending) async {
+    final signal = await pending;
     if (signal == null) {
       throw SignalingException('No last signal available');
     }

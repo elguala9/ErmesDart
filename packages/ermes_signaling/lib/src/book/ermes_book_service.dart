@@ -6,8 +6,8 @@ import 'ermes_book_repository.dart';
 
 /// Base class with book service logic.
 ///
-/// Responsabilità:
-/// - Service layer sopra ErmesBookRepository
+/// Responsibilities:
+/// - Service layer on top of ErmesBookRepository
 /// - Delegazione metodi a repository
 @dependencyInjectable
 class ErmesBookServiceBase implements IErmesBookService<BookData> {
@@ -81,7 +81,7 @@ class ErmesBookServiceBase implements IErmesBookService<BookData> {
       repository.getPeerInfo(account);
 }
 
-/// Singleton service per la gestione contatti.
+/// Singleton service for contact management.
 class ErmesBookService extends ErmesBookServiceBase {
   /// Returns the shared singleton instance.
   factory ErmesBookService() => _instance;

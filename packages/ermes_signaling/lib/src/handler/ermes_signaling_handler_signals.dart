@@ -35,21 +35,33 @@ SignalErmes buildLocalDualSignal(
   if (localIdSignaling == null || localIdSignaling.isEmpty) {
     throw SignalingException('A signal must carry the local IdSignaling');
   }
-  final v4 = addrs.where((a) => isIpv4(a.publicIp));
-  final v6 = addrs.where((a) => isIpv6(a.publicIp));
-  final ipv4 = v4.isEmpty ? '' : v4.first.publicIp;
-  final ipv6 = v6.isEmpty ? '' : v6.first.publicIp;
+  final v4 = _firstEndpoint(addrs, isIpv4);
+  final v6 = _firstEndpoint(addrs, isIpv6);
   final nowEpoch = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
   return SignalErmes(
     idSignaling: localIdSignaling,
-    ipv4: ipv4,
-    ipv4Port: ipv4.isEmpty ? '' : v4.first.publicPort.toString(),
-    ipv6: ipv6,
-    ipv6Port: ipv6.isEmpty ? '' : v6.first.publicPort.toString(),
+    ipv4: v4.ip,
+    ipv4Port: v4.port,
+    ipv6: v6.ip,
+    ipv6Port: v6.port,
     publicKey: localPublicKey ?? '',
     epochTimestampStartConversation: nowEpoch,
     epochTimestampExpireConversation: nowEpoch + secondsExpirationDefault,
   );
+}
+
+/// Returns the IP and port of the first address of one family, or empty
+/// strings when no address of that family is present.
+({String ip, String port}) _firstEndpoint(
+  List<PublicAddress> addrs,
+  bool Function(String address) isFamily,
+) {
+  final matches = addrs.where((a) => isFamily(a.publicIp));
+  if (matches.isEmpty) {
+    return (ip: '', port: '');
+  }
+  final first = matches.first;
+  return (ip: first.publicIp, port: first.publicPort.toString());
 }
 
 /// Builds an SHSP peer from [signal], preferring IPv6 over IPv4. When

@@ -5,8 +5,8 @@ import 'ermes_signaling_repository.dart';
 import 'ermes_signaling_service.dart';
 
 // ignore: avoid_classes_with_only_static_members
-/// Factory per Signaling
-/// Tradotto da: ErmesSignalingFactory.ts
+/// Factory for Signaling
+/// Ported from: ErmesSignalingFactory.ts
 
 class ErmesSignalingFactory {
   static ErmesSignalingService createService(

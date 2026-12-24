@@ -18,7 +18,7 @@ class ErmesSignalingServerFactory {
   static Future<ErmesSignalingServer> createFromKeys({
     required String pubkey,
     required String privkey,
-    List<String> relayUrls = const ['wss://relay.damus.io'],
+    List<String> relayUrls = defaultRelayUrls,
     bool useCompression = false,
     int maxDedupRecords = defaultMaxDedupRecords,
   }) => ErmesSignalingServer.fromKeys(

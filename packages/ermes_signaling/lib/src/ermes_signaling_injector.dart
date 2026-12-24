@@ -8,6 +8,7 @@ import 'book/ermes_book_service.dart';
 import 'handler/ermes_signaling_handler.dart';
 import 'handler/ermes_signaling_repository.dart';
 import 'main_injection.dart';
+import 'support/exceptions.dart';
 
 /// Ready-to-use injector for the ermes_signaling stack.
 ///
@@ -65,18 +66,17 @@ class ErmesSignalingInjector with MainInjectionErmesSignalingMixin {
     RegistryManager.instance
       ..connectInstance<IErmesBookRepository<BookData>, ErmesBookRepository>(
         () =>
-            RegistryManager.instance.getInstance<IErmesBookRepository<dynamic>>(
-                  key: key,
-                )
-                as ErmesBookRepository,
+            _resolveConcrete<
+              IErmesBookRepository<dynamic>,
+              ErmesBookRepository
+            >(key),
         key: key,
       )
       ..connectInstance<IErmesBookService<BookData>, ErmesBookServiceBase>(
         () =>
-            RegistryManager.instance.getInstance<IErmesBookService<dynamic>>(
-                  key: key,
-                )
-                as ErmesBookServiceBase,
+            _resolveConcrete<IErmesBookService<dynamic>, ErmesBookServiceBase>(
+              key,
+            ),
         key: key,
       )
       ..connectInstance<
@@ -84,9 +84,10 @@ class ErmesSignalingInjector with MainInjectionErmesSignalingMixin {
         ErmesSignalingHandler
       >(
         () =>
-            RegistryManager.instance
-                    .getInstance<IErmesSignalingHandler<dynamic>>(key: key)
-                as ErmesSignalingHandler,
+            _resolveConcrete<
+              IErmesSignalingHandler<dynamic>,
+              ErmesSignalingHandler
+            >(key),
         key: key,
       )
       ..connectInstance<
@@ -94,9 +95,10 @@ class ErmesSignalingInjector with MainInjectionErmesSignalingMixin {
         ErmesSignalingHandler
       >(
         () =>
-            RegistryManager.instance
-                    .getInstance<IErmesSignalingHandler<dynamic>>(key: key)
-                as ErmesSignalingHandler,
+            _resolveConcrete<
+              IErmesSignalingHandler<dynamic>,
+              ErmesSignalingHandler
+            >(key),
         key: key,
       )
       ..connectInstance<
@@ -104,9 +106,10 @@ class ErmesSignalingInjector with MainInjectionErmesSignalingMixin {
         ErmesSignalingRepository
       >(
         () =>
-            RegistryManager.instance
-                    .getInstance<IErmesSignalingRepository<dynamic>>(key: key)
-                as ErmesSignalingRepository,
+            _resolveConcrete<
+              IErmesSignalingRepository<dynamic>,
+              ErmesSignalingRepository
+            >(key),
         key: key,
       );
   }
@@ -132,4 +135,17 @@ class ErmesSignalingInjector with MainInjectionErmesSignalingMixin {
           .connect();
     }
   }
+}
+
+/// Resolves the raw registry entry [I] under [key] and narrows it to the
+/// concrete singleton [T] with a type test, so the shared instance is reused
+/// without an `as` cast or an explicit type argument.
+T _resolveConcrete<I, T extends I>(String key) {
+  final instance = RegistryManager.instance.getInstance<I>(key: key);
+  if (instance is T) {
+    return instance;
+  }
+  throw SignalingException(
+    'Registry entry $I (key: $key) is not registered as $T',
+  );
 }

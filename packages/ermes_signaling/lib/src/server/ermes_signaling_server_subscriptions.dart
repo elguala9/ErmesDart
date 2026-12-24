@@ -70,7 +70,7 @@ class ErmesSignalingServerSubscriptions {
       if (listeners.signalCallbacks.containsKey(from)) {
         listeners.signalCallbacks[from]?.call(signal);
       }
-    } on Object catch (e) {
+    } on Exception catch (e) {
       listeners.notifyError(e);
     }
   }

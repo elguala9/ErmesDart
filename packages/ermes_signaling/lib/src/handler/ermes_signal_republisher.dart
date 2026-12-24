@@ -2,13 +2,17 @@ import 'dart:async';
 
 import 'package:iermes/iermes.dart';
 
+/// Default minimum time between two republishes (flapping guard). Single
+/// source of truth: `ermes_core` re-exports it as its own default.
+const Duration defaultSignalRepublishMinInterval = Duration(seconds: 30);
+
 /// Everything an [ErmesSignalRepublisher] needs.
 class ErmesSignalRepublisherInput {
   ErmesSignalRepublisherInput({
     required this.server,
     required this.handler,
     this.localPublicKey,
-    this.minInterval = const Duration(seconds: 30),
+    this.minInterval = defaultSignalRepublishMinInterval,
     DateTime Function()? now,
   }) : now = now ?? DateTime.now;
 

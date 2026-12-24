@@ -2,7 +2,6 @@ import 'package:cryptdart/types/crypto_algorithm.dart';
 import 'package:iermes/iermes.dart';
 
 import '../../ermes_signaling.dart';
-import 'ermes_signal_type.dart';
 
 /// Implementation of ISignalErmesRaw with String as EncryptionType
 
@@ -26,41 +25,45 @@ class SignalErmesRaw implements ISignalErmesRaw<CryptoAlgorithm> {
   /// Parse a raw signal string
   ///
   /// Format expected: "signal|isEncrypted|encryptionType"
+  /// Input with fewer than two fields leaves the instance unchanged; an
+  /// unknown encryption type name resolves to null.
   @override
   void fromString(String signalErmesRawString) {
     final parts = signalErmesRawString.split('|');
-    if (parts.length >= 2) {
-      signal = parts[0];
-      isEncrypted = parts[1].toLowerCase() == 'true';
-
-      if (parts.length > 2 && parts[2].isNotEmpty) {
-        final encryptionTypeStr = parts[2].toLowerCase();
-        encryptionType = CryptoAlgorithm.values.asNameMap()[encryptionTypeStr];
-      } else {
-        encryptionType = null;
-      }
+    if (parts.length < 2) {
+      return;
     }
+    signal = parts[0];
+    isEncrypted = parts[1].toLowerCase() == 'true';
+    encryptionType = _parseEncryptionType(parts.length > 2 ? parts[2] : '');
   }
 
   /// Convert to raw signal string
   ///
-  /// Returns format: "signal|isEncrypted|encryptionType"
+  /// Returns format: "signal|isEncrypted|encryptionType", where the
+  /// encryption type is the enum name (or "null" when absent).
   @override
-  String toString() => '$signal|$isEncrypted|$encryptionType';
+  String toString() =>
+      '$signal|$isEncrypted|${encryptionType?.name ?? _nullEncryptionType}';
+
+  static const String _nullEncryptionType = 'null';
+
+  static CryptoAlgorithm? _parseEncryptionType(String raw) {
+    final name = raw.trim().toLowerCase();
+    if (name.isEmpty || name == _nullEncryptionType) {
+      return null;
+    }
+    for (final algorithm in CryptoAlgorithm.values) {
+      if (algorithm.name.toLowerCase() == name) {
+        return algorithm;
+      }
+    }
+    return null;
+  }
 
   /// Extract the unencrypted signal
   ///
   /// Returns the ISignalErmes from the raw signal data
   @override
-  ISignalErmes getSignal() => SignalErmes(
-    idSignaling: '',
-    publicKey: '',
-    ipv6: '',
-    ipv6Port: '',
-    ipv4: '',
-    ipv4Port: '',
-    epochTimestampStartConversation: 0,
-    secondsIntervalWindow: 0,
-    epochTimestampExpireConversation: 0,
-  );
+  ISignalErmes getSignal() => SignalErmes.empty();
 }

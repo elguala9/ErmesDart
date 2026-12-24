@@ -39,13 +39,17 @@ mixin ErmesSignalingConnectionMixin {
     activeConnections[from]?.close();
     instance.sendHandshake();
     activeConnections[from] = instance;
-    callback(
-      SocketDto<ShspPeer>(
-        socket: instance as ShspPeer,
-        connectionId: from,
-        remotePeerId: from,
-      ),
-    );
+    callback(_toSocketDto(from, instance));
+  }
+
+  /// Wraps a peer's SHSP instance as the socket DTO handed to callers.
+  SocketDto<ShspPeer> _toSocketDto(IdAccountType of, ShspInstance instance) =>
+      SocketDto<ShspPeer>(socket: instance, connectionId: of, remotePeerId: of);
+
+  /// Drops a peer's connection and callbacks from the state maps.
+  void _forget(IdAccountType of) {
+    activeConnections.remove(of);
+    socketReadyCallbacks.remove(of);
   }
 
   /// Registers a callback for when a peer's socket becomes ready, invoking it
@@ -70,24 +74,18 @@ mixin ErmesSignalingConnectionMixin {
     if (instance == null) {
       throw SignalingException('Socket not ready for peer $of');
     }
-    return SocketDto<ShspPeer>(
-      socket: instance as ShspPeer,
-      connectionId: of,
-      remotePeerId: of,
-    );
+    return _toSocketDto(of, instance);
   }
 
   /// Forgets a peer's connection and callbacks without closing the socket.
   Future<void> clearConnection(IdAccountType remotePeerId) async {
-    activeConnections.remove(remotePeerId);
-    socketReadyCallbacks.remove(remotePeerId);
+    _forget(remotePeerId);
   }
 
   /// Closes and forgets a peer's connection along with its callbacks.
   Future<void> softClearConnection(IdAccountType remotePeerId) async {
     activeConnections[remotePeerId]?.close();
-    activeConnections.remove(remotePeerId);
-    socketReadyCallbacks.remove(remotePeerId);
+    _forget(remotePeerId);
   }
 
   /// Returns the IDs of all peers with an active connection.

@@ -3,14 +3,17 @@ import 'package:singleton_manager/singleton_manager.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 
 import '../support/exceptions.dart';
+import 'book_data.dart';
 
-/// 5️⃣ ErmesBookRepository - Gestione contatti
-/// Tradotto da: ErmesBookRepository.ts
+export 'book_data.dart';
+
+/// ErmesBookRepository - contact management.
+/// Ported from: ErmesBookRepository.ts
 ///
-/// Responsabilità:
-/// - CRUD operazioni contatti
-/// - Paginazione con cursor
-/// - Sanitizzazione ID filesystem-safe
+/// Responsibilities:
+/// - CRUD operations on contacts
+/// - Cursor-based pagination
+/// - Filesystem-safe ID sanitisation
 @dependencyInjectable
 class ErmesBookRepository implements IErmesBookRepository<BookData> {
   /// Creates an empty in-memory contact book repository.
@@ -33,9 +36,6 @@ class ErmesBookRepository implements IErmesBookRepository<BookData> {
   /// In-memory store mapping peer IDs to their full peer information.
   final Map<IdPeer, ErmesPeerInfo> _peerInfos = {};
 
-  /// Running count of stored book entries.
-  int _numberOfElements = 0;
-
   /// Stores a contact account, persisting peer info and book data when present.
   @override
   void setAccount(AccountInfo<BookData> info) {
@@ -43,12 +43,10 @@ class ErmesBookRepository implements IErmesBookRepository<BookData> {
       _peerInfos[info.account] = info.peerInfo!;
     }
     if (info.info != null) {
-      _storeBookSync(
-        BookData(
-          peerId: info.account,
-          name: info.info!.name,
-          timestamp: DateTime.now().millisecondsSinceEpoch,
-        ),
+      _books[info.account] = BookData(
+        peerId: info.account,
+        name: info.info!.name,
+        timestamp: DateTime.now().millisecondsSinceEpoch,
       );
     }
   }
@@ -56,24 +54,21 @@ class ErmesBookRepository implements IErmesBookRepository<BookData> {
   /// Updates an existing contact account; throws if the account is unknown.
   @override
   void updateAccount(AccountInfo<BookData> info) {
-    final existing = _retrieveBookSync(info.account);
+    final existing = _books[info.account];
     if (existing == null) {
       throw SignalingException('Account not found: ${info.account}');
     }
-    final name = info.info?.name;
-    _storeBookSync(
-      BookData(
-        peerId: info.account,
-        name: name ?? existing.name,
-        timestamp: DateTime.now().millisecondsSinceEpoch,
-      ),
+    _books[info.account] = BookData(
+      peerId: info.account,
+      name: info.info?.name ?? existing.name,
+      timestamp: DateTime.now().millisecondsSinceEpoch,
     );
   }
 
   /// Retrieves a stored contact account; throws if it does not exist.
   @override
   AccountInfo<BookData> getAccount(String account) {
-    final book = _retrieveBookSync(account);
+    final book = _books[account];
     if (book == null) {
       throw SignalingException('Account not found: $account');
     }
@@ -86,19 +81,15 @@ class ErmesBookRepository implements IErmesBookRepository<BookData> {
     String cursor,
     int limit,
   ) {
-    final allIds = _books.keys.toList();
-    final sortedIds = allIds..sort();
+    final sortedIds = _books.keys.toList()..sort();
     final startIndex = cursor.isEmpty
         ? 0
         : sortedIds.indexWhere((id) => id == cursor);
     final validStartIndex = startIndex >= 0 ? startIndex : 0;
-    final paginatedIds = sortedIds.skip(validStartIndex);
     final items = <AccountInfo<BookData>>[];
-    for (final id in paginatedIds.take(limit > 0 ? limit : 0)) {
-      final book = _retrieveBookSync(id);
-      if (book != null) {
-        items.add(AccountInfo<BookData>(account: id, info: book));
-      }
+    for (final id
+        in sortedIds.skip(validStartIndex).take(limit > 0 ? limit : 0)) {
+      items.add(AccountInfo<BookData>(account: id, info: _books[id]));
     }
     final hasMore = validStartIndex + limit < sortedIds.length;
 
@@ -116,27 +107,22 @@ class ErmesBookRepository implements IErmesBookRepository<BookData> {
 
   /// Removes the given account and reports whether it existed.
   @override
-  bool deleteAccount(String account) => _deleteBookSync(account);
+  bool deleteAccount(String account) => _books.remove(account) != null;
 
-  /// Clears all stored data and resets the element counter.
+  /// Clears all stored data.
   @override
-  void destroy() {
-    _books.clear();
-    _peerInfos.clear();
-    _numberOfElements = 0;
-  }
+  void destroy() => clear();
 
-  /// Clears all stored data and resets the element counter.
+  /// Clears all stored data.
   @override
   void clear() {
     _books.clear();
     _peerInfos.clear();
-    _numberOfElements = 0;
   }
 
   /// Returns the number of stored book entries.
   @override
-  int numberOfElements() => _numberOfElements;
+  int numberOfElements() => _books.length;
 
   /// Returns the list of all stored peer IDs.
   @override
@@ -145,43 +131,4 @@ class ErmesBookRepository implements IErmesBookRepository<BookData> {
   /// Returns the stored peer info for the account, or null if absent.
   @override
   ErmesPeerInfo? getPeerInfo(IdAccountType account) => _peerInfos[account];
-
-  // Sync versions of helper methods
-  /// Stores a book entry and increments the counter when it is new.
-  void _storeBookSync(BookData book) {
-    if (!_books.containsKey(book.peerId)) {
-      _numberOfElements++;
-    }
-    _books[book.peerId] = book;
-  }
-
-  /// Retrieves the book entry for the peer, or null if absent.
-  BookData? _retrieveBookSync(IdPeer peerId) => _books[peerId];
-
-  /// Removes the peer's book entry and updates the counter; reports success.
-  bool _deleteBookSync(IdPeer peerId) {
-    if (_books.containsKey(peerId)) {
-      _books.remove(peerId);
-      _numberOfElements = (_numberOfElements - 1)
-          .clamp(0, double.infinity)
-          .toInt();
-      return true;
-    }
-    return false;
-  }
-}
-
-/// A single contact entry holding a peer's identity, display name and time.
-class BookData {
-  /// Creates a book entry for the given peer.
-  BookData({required this.peerId, required this.name, required this.timestamp});
-
-  /// Identifier of the peer this entry describes.
-  final IdPeer peerId;
-
-  /// Human-readable display name of the contact.
-  final String name;
-
-  /// Epoch milliseconds of the last update to this entry.
-  final int timestamp;
 }

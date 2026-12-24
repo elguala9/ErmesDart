@@ -5,10 +5,9 @@ import 'package:stun_shsp/stun_shsp.dart';
 
 import 'fresh_socket_stun.dart';
 import 'stun_discovery.dart';
+import 'stun_retry.dart';
 
-
-/// Number of STUN attempts for the primary (IPv4) family.
-const int primaryStunAttempts = 5;
+export 'stun_retry.dart' show primaryStunAttempts;
 
 /// Number of STUN attempts for the optional (IPv6) family: a host without
 /// IPv6 must not stall the signal, so this family gives up quickly.
@@ -27,24 +26,11 @@ Future<PublicAddress?> discoverFamilyAddress(
   IStunShspHandler handler,
   InternetAddressType family, {
   int attempts = primaryStunAttempts,
-}) async {
-  for (var attempt = 0; attempt < attempts; attempt++) {
-    try {
-      final response = await handler.performStunRequest();
-      final ip = response.publicIp(family);
-      final port = response.publicPort(family);
-      if (ip != null && ip.isNotEmpty && port != null) {
-        return (publicIp: ip, publicPort: port);
-      }
-    } on Exception {
-      // Request failed; retry below.
-    }
-    if (attempt < attempts - 1) {
-      await Future<void>.delayed(Duration(milliseconds: 500 * (attempt + 1)));
-    }
-  }
-  return null;
-}
+}) => retryStunRequest(
+  handler,
+  (response) => addressFor(response, family),
+  attempts: attempts,
+);
 
 /// Discovers the optional IPv6 endpoint over [handler] within
 /// [secondaryStunBudget]; `null` when it is not mapped in time.

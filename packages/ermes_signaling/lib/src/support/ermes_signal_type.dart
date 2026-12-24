@@ -1,5 +1,13 @@
 import 'package:iermes/iermes.dart';
 
+import 'exceptions.dart';
+
+/// Default length, in seconds, of the window during which a signal is open.
+const int defaultSecondsIntervalWindow = 10;
+
+/// Default period, in seconds, between two openings of the signal window.
+const int defaultSecondsIntervalOpening = 60;
+
 /// Concrete signal describing a peer's reachable endpoints, public key and
 /// conversation timing window, serializable to and from a string.
 class SignalErmes implements ISignalErmes {
@@ -17,30 +25,31 @@ class SignalErmes implements ISignalErmes {
     required this.epochTimestampStartConversation,
     required this.epochTimestampExpireConversation,
     // for how much a window is open
-    this.secondsIntervalWindow = 10,
+    this.secondsIntervalWindow = defaultSecondsIntervalWindow,
     // every how much seconds the window get opened
-    this.secondsIntervalOpening = 60,
+    this.secondsIntervalOpening = defaultSecondsIntervalOpening,
   }) {
     _checkIdSignaling(idSignaling);
   }
 
-  // Factory constructor per creare da stringa
+  /// Creates a blank signal with no endpoints, key or identifier.
+  SignalErmes.empty()
+    : this(
+        idSignaling: '',
+        publicKey: '',
+        ipv6: '',
+        ipv6Port: '',
+        ipv4: '',
+        ipv4Port: '',
+        epochTimestampStartConversation: 0,
+        secondsIntervalWindow: 0,
+        epochTimestampExpireConversation: 0,
+      );
+
   /// Parses a signal from its pipe-separated string representation.
-  factory SignalErmes.fromString(String signalString) {
-    final signal = SignalErmes(
-      idSignaling: '',
-      publicKey: '',
-      ipv6: '',
-      ipv6Port: '',
-      ipv4: '',
-      ipv4Port: '',
-      epochTimestampStartConversation: 0,
-      secondsIntervalWindow: 0,
-      epochTimestampExpireConversation: 0,
-      secondsIntervalOpening: 0,
-    )..fromString(signalString);
-    return signal;
-  }
+  factory SignalErmes.fromString(String signalString) =>
+      SignalErmes.empty()..fromString(signalString);
+
   /// Number of `|` separated fields of the wire format.
   static const int fieldCount = 10;
 
@@ -82,8 +91,8 @@ class SignalErmes implements ISignalErmes {
     final parts = signalString.split('|');
     // RFC section 6.1: a signal MUST carry the publisher's IdSignaling, so
     // legacy 8/9-field signals are rejected as unparseable.
-    if (parts.length != fieldCount || parts[9].isEmpty) {
-      throw ArgumentError('Invalid signal string format');
+    if (parts.length != fieldCount || parts[fieldCount - 1].isEmpty) {
+      throw SignalingException('Invalid signal string format');
     }
 
     publicKey = parts[0];
@@ -91,11 +100,25 @@ class SignalErmes implements ISignalErmes {
     ipv6Port = parts[2];
     ipv4 = parts[3];
     ipv4Port = parts[4];
-    epochTimestampStartConversation = int.parse(parts[5]);
-    secondsIntervalWindow = int.parse(parts[6]);
-    epochTimestampExpireConversation = int.parse(parts[7]);
-    secondsIntervalOpening = int.parse(parts[8]);
-    idSignaling = parts[9];
+    epochTimestampStartConversation = _parseInt(
+      parts[5],
+      'epochTimestampStart',
+    );
+    secondsIntervalWindow = _parseInt(parts[6], 'secondsIntervalWindow');
+    epochTimestampExpireConversation = _parseInt(
+      parts[7],
+      'epochTimestampExpire',
+    );
+    secondsIntervalOpening = _parseInt(parts[8], 'secondsIntervalOpening');
+    idSignaling = parts[fieldCount - 1];
+  }
+
+  static int _parseInt(String field, String name) {
+    final value = int.tryParse(field);
+    if (value == null) {
+      throw SignalingException('Invalid $name in signal string: "$field"');
+    }
+    return value;
   }
 
   /// RFC section 6.1: a signal whose expiration is not later than now is
@@ -118,7 +141,7 @@ class SignalErmes implements ISignalErmes {
 
   static void _checkIdSignaling(String id) {
     if (id.contains('|')) {
-      throw ArgumentError.value(id, 'idSignaling', 'must not contain "|"');
+      throw SignalingException('idSignaling must not contain "|": "$id"');
     }
   }
 }

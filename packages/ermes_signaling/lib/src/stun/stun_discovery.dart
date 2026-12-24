@@ -4,6 +4,10 @@ import 'dart:io';
 import 'package:stun_shsp/stun_shsp.dart';
 
 import 'fresh_socket_stun.dart';
+import 'stun_retry.dart';
+
+/// Port advertised when neither STUN nor an override provides one.
+const int localFallbackPort = 9000;
 
 /// Multi-strategy STUN discovery:
 /// 1. fresh-socket STUN (if a custom STUN host is configured)
@@ -32,30 +36,12 @@ Future<PublicAddress> discoverPublicAddress({
     // Fresh-socket STUN failed; fall through.
   }
 
-  final fromHandler = await _stunShspWithRetries(stunShspHandler);
+  final fromHandler = await retryStunRequest(stunShspHandler, _pickAddress);
   if (fromHandler != null) {
     return fromHandler;
   }
 
   return _localHostnameFallback(overridePort);
-}
-
-Future<PublicAddress?> _stunShspWithRetries(IStunShspHandler handler) async {
-  for (var attempt = 0; attempt < 5; attempt++) {
-    try {
-      final response = await handler.performStunRequest();
-      final address = _pickAddress(response);
-      if (address != null) {
-        return address;
-      }
-    } on Exception {
-      // Request failed; retry below.
-    }
-    if (attempt < 4) {
-      await Future<void>.delayed(Duration(milliseconds: 500 * (attempt + 1)));
-    }
-  }
-  return null;
 }
 
 /// Picks the endpoint to advertise from a STUN response.
@@ -67,17 +53,16 @@ Future<PublicAddress?> _stunShspWithRetries(IStunShspHandler handler) async {
 PublicAddress? _pickAddress(StunResponse response) {
   const preference = [InternetAddressType.IPv6, InternetAddressType.IPv4];
   for (final type in preference) {
-    final ip = response.publicIp(type);
-    final port = response.publicPort(type);
-    if (ip != null && ip.isNotEmpty && port != null) {
-      return (publicIp: ip, publicPort: port);
+    final address = addressFor(response, type);
+    if (address != null) {
+      return address;
     }
   }
   return null;
 }
 
 Future<PublicAddress> _localHostnameFallback(int? overridePort) async {
-  final port = overridePort ?? 9000;
+  final port = overridePort ?? localFallbackPort;
   try {
     final thisHostname = Platform.localHostname;
     final localAddresses = await InternetAddress.lookup(thisHostname);

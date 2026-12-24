@@ -1,13 +1,13 @@
 import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 
-/// 4️⃣ ErmesSignalingRepository - Repository signaling
-/// Tradotto da: ErmesSignalingRepository.ts
+/// ErmesSignalingRepository - signaling repository
+/// Ported from: ErmesSignalingRepository.ts
 ///
-/// Responsabilità:
-/// - Coordinamento server/handler
-/// - Gestione callback segnali
-/// - Registrazione listener
+/// Responsibilities:
+/// - Coordination of server/handler
+/// - Signal callback management
+/// - Listener registration
 @dependencyInjectable
 class ErmesSignalingRepository
     implements IErmesSignalingRepository<ISignalErmes> {
@@ -66,13 +66,16 @@ class ErmesSignalingRepository
   /// Creates a fresh local signal and sends it to the given recipient.
   @override
   Future<void> sendSignal(String to) async {
-    final signal = await signalHandler.createSignal(
-      null,
-      null,
-      await signalingServer.getIdAccount(),
-    );
+    final signal = await _createOwnSignal();
     await signalingServer.setSignal(signal, to);
   }
+
+  /// Builds a signal carrying the local account identifier.
+  Future<ISignalErmes> _createOwnSignal() async => signalHandler.createSignal(
+    null,
+    null,
+    await signalingServer.getIdAccount(),
+  );
 
   /// Fetches the signal published by the given sender.
   @override
@@ -81,11 +84,7 @@ class ErmesSignalingRepository
 
   /// Builds and returns the local peer's own signal.
   @override
-  Future<ISignalErmes> getSignalOwner() async => signalHandler.createSignal(
-    null,
-    null,
-    await signalingServer.getIdAccount(),
-  );
+  Future<ISignalErmes> getSignalOwner() => _createOwnSignal();
 
   /// Returns the last received signal without contacting the server.
   @override
@@ -105,7 +104,7 @@ class ErmesSignalingRepository
       );
       _lastSignal = signal;
       return signal;
-    } on Object catch (_) {
+    } on Exception {
       return _lastSignal;
     }
   }
