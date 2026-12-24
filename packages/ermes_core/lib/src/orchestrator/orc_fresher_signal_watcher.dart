@@ -1,7 +1,11 @@
 import 'package:iermes/iermes.dart';
 
 import '../peer_connection/ermes_peer.dart';
+import '../support/ermes_defaults.dart';
+import '../support/ermes_log.dart';
 import 'orc_peer_signal_waiter.dart';
+
+final _log = ermesLoggerFor('OrcFresherSignalWatcher');
 
 /// Watches a freshly dialed peer for either a live connection or a peer
 /// signal fresher than the one in use, on behalf of `OrcConnectionOpener`.
@@ -16,7 +20,8 @@ class OrcFresherSignalWatcher {
   /// Decides whether a polled peer signal is usable.
   final OrcPeerSignalWaiter signalWaiter;
 
-  static const Duration _confirmPollInterval = Duration(milliseconds: 500);
+  static const Duration _confirmPollInterval =
+      Duration(milliseconds: defaultConfirmPollIntervalMs);
 
   // How long a fresh dial is watched for a live connection or a superseding
   // (fresher) peer signal. Deliberately short and independent of
@@ -55,8 +60,9 @@ class OrcFresherSignalWatcher {
             signalWaiter.lastSeen.isFresher(peer, s)) {
           return signalWaiter.accept(peer, s);
         }
-      } on Exception {
-        // transient relay read failure - keep polling
+      } on Exception catch (e, stackTrace) {
+        // Transient relay read failure: keep polling, but leave a trace.
+        _log.fine('Transient relay read failure, polling again', e, stackTrace);
       }
       await Future<void>.delayed(_confirmPollInterval);
     }

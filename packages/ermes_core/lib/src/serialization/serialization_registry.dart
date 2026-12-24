@@ -34,11 +34,11 @@ class SerializationRegistry {
 
   /// Get the fromJson factory for a type
   ///
-  /// Throws [ArgumentError] if the type is not registered
+  /// Throws [ErmesValidationException] if the type is not registered
   static Object Function(Map<String, dynamic>) getFactory<T>() {
     final factory = _fromJsonRegistry[T];
     if (factory == null) {
-      throw ArgumentError(
+      throw ErmesValidationException(
         'No deserialization factory registered for type: $T. '
         'Register it using SerializationRegistry.register<$T>()',
       );

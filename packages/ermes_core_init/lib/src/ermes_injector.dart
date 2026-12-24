@@ -11,6 +11,9 @@ import 'ermes_orchestrator_settings_injection.dart';
 import 'ermes_storage_injection.dart';
 export 'ermes_initialize.dart';
 
+/// Default UDP port of the STUN server paired with a configured host.
+const int defaultStunPort = 19302;
+
 /// Composition root for the whole Ermes stack.
 ///
 /// Registers every package's graph into [RegistryManager] under one [key], in
@@ -29,7 +32,7 @@ class ErmesInjector {
     this.useCompression = false,
     this.initializeStunShsp = false,
     this.stunHost,
-    this.stunPort = 19302,
+    this.stunPort = defaultStunPort,
     this.connectSignaling = false,
     this.registerIdHandler = false,
     this.registerMessageControl = true,
@@ -92,32 +95,10 @@ class ErmesInjector {
   /// which are genuinely eager.
   Future<void> register({String key = 'default'}) async {
     registerErmesStorageHandlers(key: key);
-
-    if (registerIdHandler) {
-      await const ErmesIdHandlerInjector().registerAllSingletonsIdHandlerAsync(
-        key: key,
-      );
-    }
-    if (registerMessageControl) {
-      await const ErmesMessageControlInjector()
-          .registerAllSingletonsMessageControlAsync(key: key);
-    }
-
+    await _registerOptionalGraphs(key: key);
     await registerCipherIfAbsent(key: key, keyExchange: keyExchange);
-
-    await ErmesSignalingInjector(
-      keyPair: keyPair,
-      relayUrls: relayUrls,
-        useCompression: useCompression,
-      initializeStunShsp: initializeStunShsp,
-      connectSignaling: connectSignaling,
-    ).registerAllSingletonsErmesSignalingAsync(key: key);
-
-    final host = stunHost;
-    if (initializeStunShsp && host != null) {
-      configureStunServers(key: key, host: host, port: stunPort);
-    }
-
+    await _registerSignaling(key: key);
+    _configureStun(key: key);
     registerEncryptionFlag(key: key);
     registerOrchestratorSettings(
       key: key,
@@ -127,5 +108,33 @@ class ErmesInjector {
     await const ErmesCoreInjector().registerAllSingletonsErmesCoreAsync(
       key: key,
     );
+  }
+
+  Future<void> _registerOptionalGraphs({required String key}) async {
+    if (registerIdHandler) {
+      await const ErmesIdHandlerInjector().registerAllSingletonsIdHandlerAsync(
+        key: key,
+      );
+    }
+    if (registerMessageControl) {
+      await const ErmesMessageControlInjector()
+          .registerAllSingletonsMessageControlAsync(key: key);
+    }
+  }
+
+  Future<void> _registerSignaling({required String key}) =>
+      ErmesSignalingInjector(
+        keyPair: keyPair,
+        relayUrls: relayUrls,
+        useCompression: useCompression,
+        initializeStunShsp: initializeStunShsp,
+        connectSignaling: connectSignaling,
+      ).registerAllSingletonsErmesSignalingAsync(key: key);
+
+  void _configureStun({required String key}) {
+    final host = stunHost;
+    if (initializeStunShsp && host != null) {
+      configureStunServers(key: key, host: host, port: stunPort);
+    }
   }
 }

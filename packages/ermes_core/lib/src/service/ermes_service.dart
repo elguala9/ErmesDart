@@ -5,7 +5,7 @@ import 'package:iermes/iermes.dart';
 import '../repository/ermes_read_repo.dart';
 import '../repository/ermes_read_repo_gone.dart';
 import '../repository/ermes_send_repo.dart';
-import '../utility/utility.dart';
+import '../support/ermes_defaults.dart';
 import 'ermes_service_ack_scheduler.dart';
 import 'ermes_service_key_handler.dart';
 import 'ermes_service_listeners.dart';
@@ -39,12 +39,11 @@ class ErmesService
     ErmesChunkGroups? chunkGroups,
   }) : _repository = repository,
        _idHandler = idHandler {
-    final maxByteValue = maxByte ?? defaultMaxSize;
-    if (maxByteValue > defaultMaxSize) {
-      throw ArgumentError('maxByte cannot exceed $defaultMaxSize');
-    }
-
-    ermesSendRepo = ErmesSendRepo(_repository, idHandler, maxByteValue);
+    ermesSendRepo = ErmesSendRepo(
+      _repository,
+      idHandler,
+      maxByte ?? defaultMaxSize,
+    );
     final negotiation = createVersionNegotiation(versionNegotiation);
     ermesReadRepo = ErmesReadRepo(
       _repository,
@@ -52,7 +51,7 @@ class ErmesService
       ermesMessageControlService,
       ErmesReadRepoOptions(
         callbackOnDataArrived: callbackOnDataArrived,
-        maxBufferSize: maxBuffer ?? 100,
+        maxBufferSize: maxBuffer ?? defaultBufferSize,
         maxMessageSize: maxByte,
         // Fire-and-forget: never stall inbound on an outbound request.
         callbackOnMessageProcessed: () async => _onDataProcessed(),

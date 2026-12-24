@@ -1,4 +1,3 @@
-
 import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 
@@ -6,6 +5,7 @@ import '../repository/ermes_read_repo_gone.dart';
 import '../repository/ermes_repository_factory.dart';
 import '../service/ermes_service_factory.dart';
 import '../service/ermes_service_versioning.dart';
+import '../support/ermes_defaults.dart';
 import 'ermes_peer.dart';
 
 /// Configuration object for creating ErmesPeer instances
@@ -24,7 +24,7 @@ class ErmesPeerConfig {
     this.storageAndCaching,
     this.messageControlService,
     this.missingMessagesCheckIntervalMs,
-    this.timeoutMs = 30000,
+    this.timeoutMs = defaultConnectionTimeoutMs,
     this.maxBufferSize,
     this.maxMessageSize,
     this.enableEncryption = true,
@@ -57,7 +57,7 @@ class ErmesPeerConfig {
   /// Interval (ms) for periodic missing message checks
   final int? missingMessagesCheckIntervalMs;
 
-  /// Connection timeout in milliseconds (default: 30000)
+  /// Connection timeout in milliseconds (default: defaultConnectionTimeoutMs)
   final int timeoutMs;
 
   /// Maximum buffer size for message assembly (default: 100)

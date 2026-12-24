@@ -8,7 +8,7 @@ import '../peer_connection/ermes_peer_connections.dart';
 import '../peer_connection/ermes_peer_connections_factory.dart';
 import '../support/ermes_id_validator.dart';
 import '../support/exceptions.dart';
-import '../utility/utility.dart';
+import 'orc_core_guard.dart';
 import 'orc_ermes_callbacks.dart';
 import 'orc_ermes_connection_opener.dart';
 

@@ -1,26 +1,11 @@
-import 'dart:typed_data';
-
-
 import 'package:iermes/iermes.dart';
 
 import '../support/exceptions.dart';
+import 'byte_helpers.dart';
 
-// composeUint8Array. For now, implementing a basic concatenation function
-
-/// Concatenates a list of [Uint8List] buffers into a single contiguous buffer.
-Uint8List composeUint8Array(List<Uint8List> arrays) {
-  final totalLength = arrays.fold<int>(0, (sum, arr) => sum + arr.length);
-  final result = Uint8List(totalLength);
-  var offset = 0;
-  for (final arr in arrays) {
-    result.setRange(offset, offset + arr.length, arr);
-    offset += arr.length;
-  }
-  return result;
-}
+export 'byte_helpers.dart';
 
 /// Class used to handle chunk assembly
-
 class ChunkHandler {
   /// Creates a handler for a chunked message identified by [_id].
   ///
@@ -66,7 +51,7 @@ class ChunkHandler {
         'Chunk index ${chunk.index} out of range [0, $_roof)',
       );
     }
-    if (_isDuplicate(chunk)) {
+    if (_chunks.containsKey(chunk.index)) {
       return null;
     }
 
@@ -88,9 +73,6 @@ class ChunkHandler {
     return null;
   }
 
-  /// Whether a chunk with the same index has already been received.
-  bool _isDuplicate(ChunkMessage chunk) => _chunks.containsKey(chunk.index);
-
   /// Builds the final message once the last chunk arrives, throwing if any
   /// chunk is still missing.
   TypeOfData _handleLastChunk() {
@@ -104,60 +86,15 @@ class ChunkHandler {
   /// Creates the original message by merging the chunks
   /// Returns null if not all chunks have been received
   TypeOfData? createData() {
-    final sortedValues = _getSortedValues<int, Uint8List>(_chunks);
-    if (_isCompleted) {
-      return composeUint8Array(sortedValues.values);
+    if (!_isCompleted) {
+      return null;
     }
-    return null;
+    final sorted = _chunks.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    return composeUint8Array(sorted.map((e) => e.value).toList());
   }
 
   /// Returns the indices of missing chunks
-  List<int> getMissingChunkIndices() {
-    final sortedValues = _getSortedValues<int, Uint8List>(_chunks);
-    return getMissingIndices(sortedValues.indexes, _roof);
-  }
-
-  /// Sorts the entries of [map] by key and returns their indexes and values.
-  _SortedChunk<K, V> _getSortedValues<K extends Comparable<Object>, V>(
-    Map<K, V> map,
-  ) {
-    final entries = map.entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key));
-    return _SortedChunk(
-      indexes: entries.map((e) => e.key).toList(),
-      values: entries.map((e) => e.value).toList(),
-    );
-  }
-}
-
-
-/// Holds chunk indexes and values sorted in parallel by key.
-class _SortedChunk<K, V> {
-  /// Creates a sorted chunk view from parallel [indexes] and [values].
-  _SortedChunk({required this.indexes, required this.values});
-
-  /// Chunk keys in ascending order.
-  final List<K> indexes;
-
-  /// Chunk values ordered to match [indexes].
-  final List<V> values;
-}
-
-/// Returns the missing numbers (holes) in the range [0, max) with
-/// respect to the provided array.
-///
-/// [numbers] - The array of numbers
-/// [max] - The maximum value of the range (exclusive)
-/// Returns an array of missing numbers in the range [0, max)
-List<int> getMissingIndices(List<int> numbers, int max) {
-  final numbersSet = numbers.toSet();
-  final missing = <int>[];
-
-  for (var i = 0; i < max; i++) {
-    if (!numbersSet.contains(i)) {
-      missing.add(i);
-    }
-  }
-
-  return missing;
+  List<int> getMissingChunkIndices() =>
+      getMissingIndices(_chunks.keys.toList(), _roof);
 }

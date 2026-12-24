@@ -1,6 +1,8 @@
 
 import 'package:iermes/iermes.dart';
 
+import '../support/ermes_defaults.dart';
+
 import 'ermes_send_repo.dart';
 
 /// 3️⃣ Factory for creating [ErmesSendRepo] instances
@@ -39,6 +41,6 @@ class ErmesSendRepoFactory {
   static ErmesSendRepo create({
     required IErmesRepository repository,
     required IIdHandlerService idHandler,
-    int maxByte = 1024,
+    int maxByte = defaultMaxSize,
   }) => ErmesSendRepo(repository, idHandler,  maxByte);
 }

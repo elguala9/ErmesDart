@@ -16,7 +16,7 @@ void handleNewKeyMessage(ServiceMessageNewKey mess, String cipherKey) {
     final handler = ErmesPeerCipherHandler();
     var peerCipher = handler.get(cipherKey);
     if (peerCipher == null) {
-      peerCipher = createErmesPeerCipher() as ErmesPeerCipher;
+      peerCipher = createErmesPeerCipher();
       handler.set(cipherKey, peerCipher);
     }
     final symmetricCipher = generateSymmetric(

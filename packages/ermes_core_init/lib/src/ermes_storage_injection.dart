@@ -11,21 +11,24 @@ import 'package:singleton_manager/singleton_manager.dart';
 /// call from both test setup and [ErmesInjector] without clobbering an instance
 /// a test already put in place.
 void registerErmesStorageHandlers({String key = 'default'}) {
+  registerIfAbsent<ErmesStorageAndCachingMessagesHandlerBaseMessageRoot>(
+    key: key,
+    create: ErmesStorageAndCachingMessagesHandlerBaseMessageRoot.new,
+  );
+  registerIfAbsent<ErmesStorageAndCachingMessagesHandlerBaseMessageType>(
+    key: key,
+    create: ErmesStorageAndCachingMessagesHandlerBaseMessageType.new,
+  );
+}
+
+/// Registers the instance produced by [create] under [key] unless one of the
+/// same type is already present.
+void registerIfAbsent<T extends Object>({
+  required String key,
+  required T Function() create,
+}) {
   final registry = RegistryManager.instance;
-
-  if (registry.getInstanceNullable<
-      ErmesStorageAndCachingMessagesHandlerBaseMessageRoot>(key: key) == null) {
-    registry.setInstance<ErmesStorageAndCachingMessagesHandlerBaseMessageRoot>(
-      ErmesStorageAndCachingMessagesHandlerBaseMessageRoot(),
-      key: key,
-    );
-  }
-
-  if (registry.getInstanceNullable<
-      ErmesStorageAndCachingMessagesHandlerBaseMessageType>(key: key) == null) {
-    registry.setInstance<ErmesStorageAndCachingMessagesHandlerBaseMessageType>(
-      ErmesStorageAndCachingMessagesHandlerBaseMessageType(),
-      key: key,
-    );
+  if (registry.getInstanceNullable<T>(key: key) == null) {
+    registry.setInstance<T>(create(), key: key);
   }
 }

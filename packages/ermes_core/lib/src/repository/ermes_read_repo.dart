@@ -4,6 +4,7 @@ import 'package:iermes/iermes.dart';
 
 import '../serialization/ermes_message_decoder.dart';
 import '../serialization/serialization_helpers.dart';
+import '../support/ermes_defaults.dart';
 import '../support/ermes_receive_stats.dart';
 import '../support/processed_hash_window_factory.dart';
 import '../support/storage_singletons.dart';
@@ -16,7 +17,7 @@ import 'ermes_read_repo_options.dart';
 import 'ermes_read_repo_routing.dart';
 
 export '../serialization/serialization_helpers.dart'
-    show uint8ArrayToArrayBuffer, uint8ArrayToObject;
+    show uint8ArrayToObject;
 export 'ermes_read_repo_options.dart';
 
 /// Handles message reception, decoding, chunk reassembly and the
@@ -35,7 +36,7 @@ class ErmesReadRepo with ErmesReadRepoListeners, ErmesReadRepoChunking {
     this.ermesMessageControlService,
     ErmesReadRepoOptions options,
   ) : _messageNotReaded = ObservableQueue<TypeOfData>(
-        options.maxBufferSize ?? 100,
+        options.maxBufferSize ?? defaultBufferSize,
       ),
       _callbackOnMessageProcessed = options.callbackOnMessageProcessed,
       _negotiation = options.versionNegotiation,

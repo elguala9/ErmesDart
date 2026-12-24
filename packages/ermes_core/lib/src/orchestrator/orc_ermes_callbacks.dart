@@ -1,6 +1,10 @@
 import 'package:ermes_signaling/ermes_signaling.dart' show BookData;
 import 'package:iermes/iermes.dart';
 
+import '../support/ermes_log.dart';
+
+final _log = ermesLoggerFor('OrcErmesCallbacks');
+
 /// Message-callback registration and peer reconnection logic for [OrcErmes].
 ///
 /// Owns the message/disconnect callback lists and the bounded, exponentially
@@ -49,7 +53,8 @@ mixin OrcErmesCallbacks implements IOrcErmes<BookData> {
     } on ErmesSymmetricNatException {
       // Permanent (RFC section 5): never retried, surface as disconnect.
       _notifyDisconnect(peer);
-    } on Exception catch (_) {
+    } on Exception catch (e, stackTrace) {
+      _log.fine('Reconnect attempt $attempt to $peer failed', e, stackTrace);
       await handlePeerDisconnect(peer, attempt + 1);
     }
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:iermes/iermes.dart';
 
+import '../support/ermes_defaults.dart';
 import '../support/exceptions.dart';
 import '../utility/observable_queue.dart';
 import 'ermes_peer_key_rotator.dart';
@@ -15,7 +16,7 @@ class ErmesPeer with ErmesPeerListeners implements IErmesPeer {
   factory ErmesPeer.create({
     required IErmesService service,
     required IdAccountType remotePeerId,
-    int offlineQueueMaxSize = 100,
+    int offlineQueueMaxSize = defaultBufferSize,
     bool enableEncryption = true,
   }) =>
       ErmesPeer._(

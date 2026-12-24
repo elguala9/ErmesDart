@@ -30,18 +30,19 @@ class OrcErmesInitFactory {
     String key = 'default',
     NostrKeyPair? keyPair,
     List<String>? relayUrls,
-      IKeyExchange? keyExchange,
+    IKeyExchange? keyExchange,
     bool useCompression = false,
     bool initializeStunShsp = true,
     bool connectSignaling = true,
-  }) =>
-      initializeErmes(
-        key: key,
-        keyPair: keyPair,
-        relayUrls: relayUrls,
-            keyExchange: keyExchange,
-        useCompression: useCompression,
-        initializeStunShsp: initializeStunShsp,
-        connectSignaling: connectSignaling,
-      );
+  }) => initializeErmes(
+    key: key,
+    injector: ErmesInjector(
+      keyPair: keyPair,
+      relayUrls: relayUrls,
+      keyExchange: keyExchange,
+      useCompression: useCompression,
+      initializeStunShsp: initializeStunShsp,
+      connectSignaling: connectSignaling,
+    ),
+  );
 }

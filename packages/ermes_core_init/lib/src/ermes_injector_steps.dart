@@ -1,19 +1,31 @@
 import 'package:cryptdart/cryptdart.dart' show IKeyExchange;
 import 'package:ermes_cipher/ermes_cipher.dart';
+import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 
-/// Points both family STUN handlers under [key] at [host]:[port]. The IPv6
-/// handler is optional: a host without IPv6 simply has none registered.
+/// Points the STUN handler under [key] at [host]:[port]. The `ipv4` handler is
+/// required and its absence throws; the `ipv6` handler is optional: a host
+/// without IPv6 simply has none registered.
 void configureStunServers({
   required String key,
   required String host,
   required int port,
 }) {
-  for (final family in const ['ipv4', 'ipv6']) {
-    RegistryManager.instance
-        .getInstanceNullable<IStunShspHandler>(key: key, subkey: family)
-        ?.setStunServer(host, port);
+  final registry = RegistryManager.instance;
+  final ipv4 = registry.getInstanceNullable<IStunShspHandler>(
+    key: key,
+    subkey: 'ipv4',
+  );
+  if (ipv4 == null) {
+    throw ErmesNetworkException(
+      'No ipv4 STUN handler registered under key "$key": '
+      'configure STUN requires the signaling stack to be initialised first',
+    );
   }
+  ipv4.setStunServer(host, port);
+  registry
+      .getInstanceNullable<IStunShspHandler>(key: key, subkey: 'ipv6')
+      ?.setStunServer(host, port);
 }
 
 /// Registers the cipher graph unless a key pair is already present under

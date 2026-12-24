@@ -1,7 +1,7 @@
-
 import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 
+import '../support/ermes_defaults.dart';
 import 'ermes_repository.dart';
 
 /// 2️⃣ Factory for creating [ErmesRepository] instances
@@ -25,7 +25,7 @@ import 'ermes_repository.dart';
 /// - [IErmesSignalingHandler] - Signaling protocol handler
 /// - [IErmesBookService] - Service to retrieve peer information
 /// - Optional: [timeoutMs] - Connection timeout in milliseconds
-///   (default: 30000)
+///   (default: defaultConnectionTimeoutMs)
 
 class ErmesRepositoryFactory {
   /// Private constructor to prevent instantiation.
@@ -47,7 +47,7 @@ class ErmesRepositoryFactory {
     required IShspSocket socket,
     required IErmesSignalingHandler<ShspPeer> signalHandler,
     required IErmesBookService<Object> ermesBookService,
-    int timeoutMs = 30000,
+    int timeoutMs = defaultConnectionTimeoutMs,
   }) =>
       ErmesRepository(
         remotePeerId: remotePeerId,

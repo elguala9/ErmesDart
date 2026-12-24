@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:cryptdart/cryptdart.dart';
 import 'package:ermes_cipher/ermes_cipher.dart';
@@ -85,7 +84,7 @@ class ErmesPeerKeyRotator {
     try {
       final previous =
           peerCipher.hasEncryptCipher ? peerCipher.currentEncryptKeyId : null;
-      final newKeyHex = _generateAesKeyHex();
+      final newKeyHex = generateAesKeyHex();
       await service.sendNewKey(
         algorithm: SymmetricAlgorithm.aes,
         key: newKeyHex,
@@ -100,14 +99,5 @@ class ErmesPeerKeyRotator {
     } finally {
       _rotating = false;
     }
-  }
-
-  /// Generates a random 256-bit AES key encoded as a hex string.
-  String _generateAesKeyHex() {
-    final random = Random.secure();
-    final keyBytes = List<int>.generate(32, (_) => random.nextInt(256));
-    return keyBytes
-        .map((b) => b.toRadixString(16).padLeft(2, '0'))
-        .join();
   }
 }

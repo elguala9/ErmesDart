@@ -3,6 +3,7 @@ import 'package:callback_handler/callback_handler.dart';
 import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 
+import '../support/ermes_defaults.dart';
 import '../support/exceptions.dart';
 
 /// Implementation of IErmesConnection that manages peer connections through
@@ -50,7 +51,9 @@ class ErmesConnection implements IErmesConnection {
 
     await _signalingHandler.clearConnection(_connectionId);
 
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await Future<void>.delayed(
+      const Duration(milliseconds: defaultSettleDelayMs),
+    );
 
     _reconnectAttempts = 0;
     return _repository;

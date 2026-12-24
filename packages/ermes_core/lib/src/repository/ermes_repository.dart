@@ -5,9 +5,9 @@ import 'package:callback_handler/callback_handler.dart';
 import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 
+import '../support/ermes_defaults.dart';
 import '../support/exceptions.dart';
 import 'ermes_repository_handshake.dart';
-
 /// Core repository implementation for Ermes data transport
 class ErmesRepository extends ShspInstance implements IErmesRepository {
   // do not remove extends, it is essential
@@ -18,7 +18,7 @@ class ErmesRepository extends ShspInstance implements IErmesRepository {
     required IShspSocket socket,
     required IErmesSignalingHandler<ShspPeer> signalHandler,
     required IErmesBookService<Object> ermesBookService,
-    int timeoutMs = 30000,
+    int timeoutMs = defaultConnectionTimeoutMs,
   }) : this._(
     remotePeer: ermesBookService.getPeerInfo(remotePeerId) ??
         (throw CoreException('Peer info not found for account $remotePeerId')),
@@ -35,7 +35,7 @@ class ErmesRepository extends ShspInstance implements IErmesRepository {
     required super.socket,
     required this.remotePeerId,
     required this.signalHandler,
-    this.timeoutMs = 30000,
+    this.timeoutMs = defaultConnectionTimeoutMs,
   })  : connectionContext = ErmesConnectionContext.fromFamily(
           isIpv6: remotePeer.address.type == InternetAddressType.IPv6,
         ),

@@ -1,4 +1,3 @@
-
 import 'package:ermes_id_handler/ermes_id_handler.dart';
 import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart';
@@ -11,7 +10,7 @@ class ErmesFactory {
   /// Creates an [ErmesFactory] with the given book service and default timeout.
   ErmesFactory({
     required this.ermesBookService,
-    this.defaultTimeoutMs = 30000,
+    this.defaultTimeoutMs = defaultConnectionTimeoutMs,
   });
 
   /// Service used to resolve peer information when building repositories.

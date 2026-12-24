@@ -7,6 +7,7 @@ import 'package:stun_shsp/stun_shsp.dart';
 import '../peer_connection/ermes_connections_handler.dart';
 import '../peer_connection/ermes_connections_handler_factory.dart';
 import '../peer_connection/ermes_peer_connections.dart';
+import '../support/ermes_defaults.dart';
 import 'ermes_signal_last_seen_store.dart';
 import 'orc_connection_continuity_mixin.dart';
 import 'orc_ermes_callbacks.dart';
@@ -21,10 +22,9 @@ import 'orc_family_sockets.dart';
 import 'orc_signal_cipher_applier.dart';
 import 'orc_signal_republish_settings.dart';
 import 'orc_symmetric_nat_detector.dart';
-part 'orc_ermes_registry.dart';
 
-/// Default time budget, in milliseconds, for establishing a connection.
-const int defaultConnectionTimeoutMs = 30000;
+export '../support/ermes_defaults.dart' show defaultConnectionTimeoutMs;
+part 'orc_ermes_registry.dart';
 
 /// High-level orchestrator for multiple P2P Ermes connections: lifecycle,
 /// handshake ([OrcConnectionOpener]), callbacks and pass-throughs.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:iermes/iermes.dart';
 
 import '../peer_connection/ermes_peer.dart';
+import '../support/ermes_defaults.dart';
 import '../support/exceptions.dart';
 import 'orc_ermes_connection_opener.dart';
 import 'orc_fresher_signal_watcher.dart';
@@ -37,7 +38,9 @@ extension OrcStaticSignalOpener on OrcConnectionOpener {
     final sw = Stopwatch()..start();
     final budget = OrcFresherSignalWatcher.budgetFor(connectionTimeoutMs);
     while (!dialed.values.any((c) => c.isConnected()) && sw.elapsed < budget) {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await Future<void>.delayed(
+        const Duration(milliseconds: defaultSettleDelayMs),
+      );
     }
     return settle(peer, dialed, onPeerDisconnect);
   }

@@ -5,37 +5,36 @@ import 'package:uuid/uuid.dart';
 
 import '../serialization/ermes_send_root_builder.dart';
 import '../serialization/ermes_serialization_utils.dart';
-import '../support/storage_singletons.dart';
+import '../support/ermes_defaults.dart';
 import '../utility/utility.dart';
 import 'ermes_datagram_sizer.dart';
 import 'ermes_retransmission_retention.dart';
 import 'ermes_send_repo_callbacks.dart';
-
+import 'ermes_send_repo_limits.dart';
 export '../serialization/ermes_serialization_utils.dart' show objectToUint8Array;
-
 /// ErmesSendRepo - serializes, fragments, id-stamps and dispatches messages,
 /// keeping each sent envelope's exact bytes for retransmission (RFC 9.5).
 /// Chunk size is measured per send by [ErmesDatagramSizer] so datagrams stay
 /// within [ermesMaxDatagramBytes]. See `docs/flows/message_lifecycle.md`.
 class ErmesSendRepo {
-  /// Binds a transport and id handler; throws if [maxByte] is too large.
-  ErmesSendRepo(this._repository, this._idHandler, [int maxByte = 1024])
-    : _sizer = ErmesDatagramSizer(
-        (maxByte + maxHeader - 300).clamp(1, ermesMaxDatagramBytes),
-      ) {
-    if (maxByte >= 1200) {
-      throw ArgumentError('Max byte cannot be more than 1299');
-    }
-    storageRoot = getErmesStorageAndCachingMessagesHandlerBaseMessageRoot()
-        .forPeer(_repository.cipherKey)
-        .messageRoot;
-    retention = ErmesRetransmissionRetention(storage: storageRoot);
-  }
+  /// Binds a transport and id handler; throws [ErmesValidationException] if
+  /// [maxByte] exceeds [defaultMaxSize]. [retention] defaults to one over
+  /// [storageRoot].
+  ErmesSendRepo(this._repository, this._idHandler, [
+    int maxByte = defaultMaxSize,
+    ErmesRetransmissionRetention? retention,
+  ]) : _sizer = ErmesDatagramSizer(sendChunkBudgetFor(maxByte)),
+       storageRoot = sendStorageRootFor(_repository.cipherKey),
+       retention =
+           retention ??
+           ErmesRetransmissionRetention(
+             storage: sendStorageRootFor(_repository.cipherKey),
+           );
 
   /// Persisted sent envelopes for retransmission.
-  late IErmesStorageAndCachingMessages<MessageRootStorage> storageRoot;
+  final IErmesStorageAndCachingMessages<MessageRootStorage> storageRoot;
   /// RFC 10.2 eviction (ack + retention window) over [storageRoot].
-  late ErmesRetransmissionRetention retention;
+  final ErmesRetransmissionRetention retention;
 
   final IErmesRepository _repository; // transport
   final ErmesDatagramSizer _sizer; // chunk size keeping datagrams under cap
@@ -83,7 +82,7 @@ class ErmesSendRepo {
     }
 
     final newId = _idHandler.getNewId();
-    final message = createMessageDataErmes(rawData, newId);
+    final message = MessageData(data: rawData, id: newId);
     _callbacks.notifySending(MessageType.data(message));
     await sendMessageType([MessageType.data(message)]);
   }
@@ -120,7 +119,9 @@ class ErmesSendRepo {
     } finally {
       _pending.remove(id);
     }
-    await Future<void>.delayed(const Duration(milliseconds: 1));
+    await Future<void>.delayed(
+      const Duration(milliseconds: defaultUdpFlushDelayMs),
+    );
   }
 
   /// Resends the original envelope bit-for-bit (RFC 9.5); false when neither
@@ -145,6 +146,8 @@ class ErmesSendRepo {
   /// socket buffer on large fragmented messages.
   Future<void> _sendBytes(Uint8List rawData) async {
     _repository.send(rawData);
-    await Future<void>.delayed(const Duration(milliseconds: 1));
+    await Future<void>.delayed(
+      const Duration(milliseconds: defaultUdpFlushDelayMs),
+    );
   }
 }

@@ -1,9 +1,9 @@
-
 import 'package:cryptdart/cryptdart.dart';
 import 'package:ermes_signaling/ermes_signaling.dart';
 import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 
+import '../support/ermes_defaults.dart';
 import 'orc_ermes.dart';
 
 /// Advanced factory for creating OrcErmes instances with pre-configured
@@ -75,7 +75,7 @@ class OrcErmesAdvancedFactory {
     required IErmesSignalingServer signalingServer,
     required IdAccountType accountId,
     required String stunServer,
-    int stunPort = 19302,
+    int stunPort = defaultStunPort,
     int? localShspPort,
     IKeyExchange? keyExchange,
     bool enableEncryption = true,
@@ -104,15 +104,15 @@ class OrcErmesAdvancedFactory {
     bool enableEncryption = true,
   }) async {
     final handler = await _getHandler();
-    handler.setStunServer('localhost', 19302);
-    _ipv6Handler()?.setStunServer('localhost', 19302);
+    handler.setStunServer(defaultLocalStunHost, defaultStunPort);
+    _ipv6Handler()?.setStunServer(defaultLocalStunHost, defaultStunPort);
 
     return _build(
       signalingServer: signalingServer,
       handler: handler,
       keyExchange: keyExchange,
       enableEncryption: enableEncryption,
-      connectionTimeoutMs: 5000,
+      connectionTimeoutMs: defaultTestConnectionTimeoutMs,
     );
   }
 

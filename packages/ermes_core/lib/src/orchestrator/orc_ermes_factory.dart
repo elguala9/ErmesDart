@@ -1,4 +1,3 @@
-
 import 'package:ermes_signaling/ermes_signaling.dart';
 import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart';
@@ -20,7 +19,7 @@ class OrcErmesFactory {
     IShspSocket? socketIpv6,
     IErmesBookService<BookData>? bookService,
     bool enableEncryption = true,
-    int connectionTimeoutMs = 30000,
+    int connectionTimeoutMs = defaultConnectionTimeoutMs,
   }) =>
       OrcErmes(
         signalingServer: signalingServer,

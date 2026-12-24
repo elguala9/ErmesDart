@@ -1,8 +1,11 @@
+import 'package:ermes_signaling/ermes_signaling.dart'
+    show defaultSignalRepublishMinInterval;
+
+export 'package:ermes_signaling/ermes_signaling.dart'
+    show defaultSignalRepublishMinInterval;
+
 /// Default period of the NAT-mapping check run by [OrcErmes].
 const Duration defaultSignalRepublishCheckInterval = Duration(seconds: 60);
-
-/// Default minimum time between two republishes (flapping guard).
-const Duration defaultSignalRepublishMinInterval = Duration(seconds: 30);
 
 /// Configuration of the signal republisher started by `OrcErmes` (RFC
 /// ermes-signaling-nostr section 2): our public endpoint is rediscovered
