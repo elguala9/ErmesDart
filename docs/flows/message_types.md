@@ -1,19 +1,54 @@
 # Message Types
 
-Every wire unit is a `MessageRoot` envelope carrying a serialized
-`InternalMessage`. The `InternalMessage` discriminates between three payload
-kinds via `MessageValue`: a single data message, a fragment (chunk), or a
-service (control) message.
+Every wire unit is a `MessageRoot` envelope carrying one inner message. The inner
+message is a JSON object `{type, message}`, where `type` is `data`, `chunk` or
+`service` (§7.2).
+
+## Envelope: `MessageRoot`
+
+| Wire field | Presence | Purpose |
+|---|---|---|
+| `v` | always | envelope version, the string `"3.0"` |
+| `integrityCheckValue` | always | SHA-256 of the serialized inner message, computed **before** encryption, lowercase hex |
+| `message` | plaintext only | the inner message, inline |
+| `messageSerialized` | encrypted only | the encrypted inner message, base64 |
+| `digest` | encrypted only | id of the key used, lowercase hex |
+
+An envelope carries either `message`, or `messageSerialized` together with
+`digest`, never both forms (§7.1). A receiver discards an envelope that breaks
+this rule, whose `v` is missing or malformed, whose major version it does not
+support, or whose integrity value does not match.
+
+Plaintext:
+
+```json
+{
+  "v": "3.0",
+  "message": {"type": "data", "message": {"id": 7, "data": "aGVsbG8="}},
+  "integrityCheckValue": "<64 hex characters>"
+}
+```
+
+Encrypted:
+
+```json
+{
+  "v": "3.0",
+  "messageSerialized": "<base64 ciphertext>",
+  "integrityCheckValue": "<64 hex characters>",
+  "digest": "<hex key id>"
+}
+```
 
 ## Type hierarchy
 
 ```mermaid
 classDiagram
     class MessageRoot {
+        +Map messageJson
         +Uint8List messageSerialized
-        +String integrityCheckValue
+        +Object integrityCheckValue
         +Digest digest
-        +int v
     }
     class InternalMessage {
         +MessageValue type
@@ -26,7 +61,7 @@ classDiagram
         service
     }
 
-    MessageRoot --> InternalMessage : serialized into
+    MessageRoot --> InternalMessage : carries
     InternalMessage --> MessageValue : type
     InternalMessage --> MessageType : message
 
@@ -45,68 +80,77 @@ classDiagram
         +int roof
     }
     class ServiceMessage {
-        <<abstract>>
+        <<sealed>>
         +int id
-        +String reason
     }
-    MessageType <|-- MessageData : base
+    MessageType <|-- MessageData : data
     MessageType <|-- ChunkMessage : chunk
     MessageType <|-- ServiceMessage : service
 
+    ServiceMessage <|-- ServiceMessageVersion
     ServiceMessage <|-- ServiceMessageControl
     ServiceMessage <|-- ServiceMessageAcknowledge
     ServiceMessage <|-- ServiceMessageArrayRequest
+    ServiceMessage <|-- ServiceMessageGone
     ServiceMessage <|-- ServiceMessageNewKey
+    ServiceMessage <|-- ServiceMessageNewPubKey
     ServiceMessage <|-- ServiceMessageConnectionClose
 ```
 
-## Envelope: `MessageRoot`
-
-| Field | Purpose |
-|---|---|
-| `messageSerialized` | binary serialized `InternalMessage` (plaintext or encrypted) |
-| `integrityCheckValue` | SHA-256 hash; used for receiver-side deduplication |
-| `digest` | key id (SHA-256 of the key) — present only when encrypted |
-| `v` | protocol version |
+`MessageValue.base` is the in-memory name of the wire type `data`. In memory
+`messageJson` holds the wire field `message`, and `v` is added at serialization.
 
 ## Payloads
 
-### `MessageData` (`MessageValue.base`)
-A complete, non-fragmented user message. `id` is the per-peer counter value;
-`data` is the payload (up to ~1299 bytes before fragmentation kicks in).
+Every message of any type carries an `id` from one per-Connection sequence that
+only grows and is never reused, not even after a reconnect (§5, §7.2).
 
-### `ChunkMessage` (`MessageValue.chunk`)
+### `MessageData` (`data`)
+A complete, non-fragmented user message: `id` and `data` (base64 on the wire).
+
+### `ChunkMessage` (`chunk`)
 One fragment of a larger message. All chunks of the same logical message share a
-`refId` (UUID v4); `index` is the 0-based position and `roof` is the total count,
-so the receiver knows when reassembly is complete (~1000 bytes per chunk).
+`refId` (UUID v4); `index` is the 0-based position and `roof` the total count.
+Each chunk has its own `id` and its own envelope. See
+[message_lifecycle.md](message_lifecycle.md#fragmentation) for the sizes.
 
-### Service messages (`MessageValue.service`)
+### Service messages (`service`)
 
 | Type | `reason` | Carries | Role |
 |---|---|---|---|
-| `ServiceMessageControl` | `c` | — | generic control signal |
-| `ServiceMessageAcknowledge` | `a` | `ackCurrentId`, `ackLastReceivedId` | report receive progress → drives gap retransmission |
-| `ServiceMessageArrayRequest` | `array` | `arrayId: List<int>` | explicit re-request of specific ids |
-| `ServiceMessageNewKey` | `newkey` | `algorithm`, `key`, validity window | distribute a rotated symmetric key |
-| `ServiceMessageConnectionClose` | `x` | — | signal graceful teardown |
+| `ServiceMessageVersion` | `v` | `version`, `ack`, `epoch`, `firstId` | version advert; the first message on a connection; also identifies the id sequence |
+| `ServiceMessageControl` | `c` | — | generic control; triggers a missing-id check |
+| `ServiceMessageAcknowledge` | `a` | `ackCurrentId`, `ackLastReceivedId` | reports progress; drives resend, gap detection and eviction |
+| `ServiceMessageArrayRequest` | `array` | `arrayId` | asks for specific missing ids |
+| `ServiceMessageGone` | `gone` | `arrayId` | ids that can no longer be resent |
+| `ServiceMessageNewKey` | `newkey` | `algorithm`, `key`, `start`, `expiration`, `startMessage`, `endMessage` | rotates the session key; never used for the first key |
+| `ServiceMessageNewPubKey` | `newpubkey` | `key` | announces a new ECDH public key |
+| `ServiceMessageConnectionClose` | `x` | — | graceful teardown |
+
+Either acknowledge field may be null: `ackCurrentId` before anything was sent,
+`ackLastReceivedId` while id 0 is still missing (§9.2).
 
 ## Routing on receive
 
 ```mermaid
 flowchart TB
-    root["MessageRoot bytes"] --> dec["decode + dedup by hash"]
-    dec --> im["InternalMessage"]
-    im --> sw{"MessageValue"}
-    sw -->|base| data["queue → onDataArrived"]
-    sw -->|chunk| chunk["ChunkHandler reassembly<br>→ queue when roof reached"]
-    sw -->|service| svc{"service subtype"}
-    svc --> ack["Acknowledge → gap retransmit"]
-    svc --> arr["ArrayRequest → sendAgain(ids)"]
-    svc --> key["NewKey → addDecryptCipher"]
-    svc --> ctl["Control"]
-    svc --> close["ConnectionClose → teardown"]
+    root["envelope bytes"] --> dec["decode, verify, deduplicate"]
+    dec --> im["inner message"]
+    im --> sw{"type"}
+    sw -->|data| data["queue → onDataArrived"]
+    sw -->|chunk| chunk["reassembly by refId<br>→ queue when complete"]
+    sw -->|service| svc{"reason"}
+    svc --> ver["v → version negotiation"]
+    svc --> ack["a → record gap, evict, resend"]
+    svc --> arr["array → sendAgain(ids), else gone"]
+    svc --> gone["gone → drop refId groups,<br>stop requesting"]
+    svc --> key["newkey → addDecryptCipher"]
+    svc --> pub["newpubkey → re-derive keys"]
+    svc --> ctl["c → missing-id check"]
+    svc --> close["x → teardown"]
 ```
 
 Cross-references: [message_lifecycle.md](message_lifecycle.md) (send/receive
-pipeline), [encryption.md](encryption.md) (NewKey handling),
-[retransmission.md](retransmission.md) (Acknowledge / ArrayRequest handling).
+pipeline), [connection_establishment.md](connection_establishment.md#version-negotiation)
+(version advert), [encryption.md](encryption.md) (key messages),
+[retransmission.md](retransmission.md) (acknowledge, array request, gone).

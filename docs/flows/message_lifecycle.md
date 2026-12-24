@@ -19,71 +19,95 @@ sequenceDiagram
 
     App->>Svc: send(data)
     Svc->>Send: send(data)
-    Note over Send: serialize → fragment? → assign id → hash → persist
-    Send->>Net: MessageRoot bytes (1..N)
+    Note over Send: fragment? → assign id → hash → encrypt?
+    Send->>Net: envelope bytes (1..N)
+    Note over Send: persist the exact bytes
     Net->>Read: bytes arrive
-    Note over Read: decode → dedup → reassemble → route
-    Read->>PSvc: service message (control/key)
-    Read->>PApp: data message (via onMessage)
+    Note over Read: decode → verify → deduplicate → route
+    Read->>PSvc: service message
+    Read->>PApp: data message (reassembled if fragmented)
 ```
 
 ## Send pipeline — `ErmesSendRepo`
 
-`ErmesSendRepo.send(rawData)` decides between a single message and a fragmented
-sequence based on `_maxByte` (the configured max payload plus header room):
+1. **Fragment if needed.** See [Fragmentation](#fragmentation).
+2. **Assign ids.** Each data, chunk or service message takes the next id of the
+   Connection's sequence.
+3. **Build the envelope (`buildMessageRoot`).** The inner `{type, message}` is
+   serialized and hashed; then, if there is a current outbound key, it is
+   encrypted (see [encryption.md](encryption.md)). A batch is encrypted under
+   one key as soon as its ids are assigned.
+4. **Wait for version negotiation.** Everything except a version advert is held
+   until the version is agreed. If negotiation fails nothing is sent.
+5. **Dispatch and persist (`_storeAndSend`).** The envelope is serialized once,
+   sent, and stored by id. Storing the exact bytes is what makes a resend
+   bit-for-bit identical (§9.5). A 1 ms pause after each send lets the OS flush
+   the UDP socket buffer.
 
-1. **Fragmentation decision.** If `rawData.length > _maxByte`, the data is
-   split; otherwise it is sent as a single `MessageData`.
-2. **Fragmentation (`chunkArrayBuffer`).** A random `refId` (UUID v4) ties all
-   chunks of one logical message together. The buffer is sliced into
-   `ceil(total / chunkSize)` pieces (`chunkSize = _maxByte - 300`, leaving room
-   for per-chunk headers). Each `ChunkMessage` carries:
-   - `index` — its position (0-based),
-   - `roof` — the total number of chunks (so the receiver knows when complete),
-   - `refId` — the shared message id,
-   - `id` — a unique id from the `IdHandler`.
-3. **Root building & integrity (`sendMessageType`).** Each `MessageType`
-   (data / chunk / service) is wrapped into a `MessageRoot` via
-   `buildMessageRoot`, which adds the integrity hash used for deduplication on
-   the far side.
-4. **Persist for retransmission.** Each `MessageRoot` is stored
-   (`storageRoot.store`) keyed by message id so `sendAgain(id)` can resend it
-   when the peer reports a gap.
-5. **Dispatch (`_sendRootMessage`).** The root is serialized
-   (`objectToUint8Array`) and handed to the transport. A 1 ms yield after each
-   send lets the OS flush the UDP socket buffer, avoiding overflow on large
-   fragmented messages.
+Listeners fire around each step (`onMessageSending` / `onMessageSent`); the
+session-key rotator counts sent envelopes through the latter.
 
-Send listeners (`onMessageSending` / `onMessageSent`) fire around each step so
-higher layers (e.g. key rotation, metrics) can react.
+### Fragmentation
+
+A datagram handed to the transport never exceeds **1100 bytes**
+(`ermesMaxDatagramBytes`), so it is not fragmented at the IP layer (§7.3).
+
+The raw bytes that fit are not a constant, because base64 and encryption add
+overhead. `ErmesDatagramSizer` therefore measures a worst-case serialized chunk,
+in the current cipher state, on each send. A payload larger than the resulting
+size is split.
+
+Splitting happens **before** encryption: each `ChunkMessage` is an independent
+message with its own `id`, envelope, integrity value and digest. Chunks of one
+logical message share a `refId` (UUID v4) and take a contiguous block of ids.
 
 ## Receive pipeline — `ErmesReadRepo`
 
-Inbound bytes arrive through `_handleMessageArrayBuffer` and flow as follows:
+```mermaid
+flowchart TB
+    in["bytes arrive"] --> env{"valid envelope?<br>(v, field presence)"}
+    env -->|no| drop["drop"]
+    env -->|yes| dec{"decryptable?<br>(encrypted only)"}
+    dec -->|no| drop
+    dec -->|yes| hash{"integrity value<br>matches?"}
+    hash -->|no| drop
+    hash -->|yes| dup{"already seen?"}
+    dup -->|yes| drop
+    dup -->|no| bounds{"id within the<br>key's bounds?"}
+    bounds -->|no| drop
+    bounds -->|yes| ver{"negotiated<br>version?"}
+    ver -->|no| drop
+    ver -->|yes| book["record id, store"]
+    book --> route["route by type"]
+```
 
-1. **Decode & deduplicate (`decodeMessageEnvelope`).** The envelope is decoded
-   and its integrity hash checked against `_processedHashes`. Already-seen
-   hashes are dropped (idempotent delivery), so retransmissions are harmless.
-2. **Deserialize.** The plaintext bytes are turned into an `InternalMessage`.
-3. **Bookkeeping.** The message id is reported to the message-control service
-   (`idArrived`) for gap detection, and the message is stored.
-4. **Route by type (`_routeDataMessage`):**
-   - **service** → dispatched to the service-message listeners (connection
-     close, control/acknowledge, array-request, new-key).
-   - **base (data)** → pushed onto the not-yet-read queue.
-   - **chunk** → handed to chunk reassembly.
-5. **Chunk reassembly (`ChunkHandler`).** Chunks sharing a `refId` accumulate
-   in a per-message `ChunkHandler`. It validates each `index` against `roof`
-   and the running total against `maxTotalSize`, ignores duplicates, and once
-   all `roof` chunks are present it concatenates them in index order and emits
-   the reassembled buffer. `getMissingChunkIndices()` reports holes for
-   retransmission requests.
-6. **Delivery.** Completed buffers are pushed onto `ObservableQueue`, whose
-   `onAddCallback` drains the queue to the registered data-arrived listeners.
+1. **Decode and verify (`decodeMessageEnvelope`).** The envelope is parsed and,
+   if needed, decrypted. The integrity value is recomputed on the plaintext, and
+   a mismatch discards the envelope (§7.1). Invalid datagrams are dropped and
+   counted, never raised as errors.
+2. **Deduplicate.** An integrity value already seen within the retention window
+   (3600 s) is dropped, so retransmissions are harmless.
+3. **Check key bounds and version.** See [encryption.md](encryption.md) and
+   [connection_establishment.md](connection_establishment.md#version-negotiation).
+4. **Align the sequence.** A version advert with a new epoch resets the inbound
+   state first, see
+   [Counterpart restart](connection_establishment.md#counterpart-restart).
+5. **Bookkeeping.** The id is reported to message control (`idArrived`) for gap
+   detection, and the message is stored.
+6. **Route by type.** Service messages go to `ErmesService`; data messages go to
+   the delivery queue; chunks go to reassembly.
+7. **Reassemble (`ErmesChunkGroups`).** Chunks sharing a `refId` accumulate in a
+   `ChunkHandler`, which validates each `index` against `roof`, enforces the
+   optional size cap and ignores duplicates. Once all `roof` chunks are present
+   they are joined in index order.
+8. **Deliver.** `ObservableQueue` drains to the registered data listeners.
 
-## Reliability hooks
+After each data message or chunk, the service runs the threshold checks
+described in [retransmission.md](retransmission.md).
 
-- **Deduplication** by integrity hash makes redelivery safe.
-- **Message-control** tracks received ids; `ErmesService` reacts to gaps by
-  requesting missing ids and resending via `ErmesSendRepo.sendAgain`.
-- **Persistence** of sent roots enables retransmission without re-fragmenting.
+### Incomplete groups
+
+- A **reconnect** keeps partially reassembled groups (§5, §7.3).
+- A **`gone`** naming any member id discards the whole group: it can no longer
+  be completed. Later chunks of that `refId` are ignored and its ids are no
+  longer requested.
