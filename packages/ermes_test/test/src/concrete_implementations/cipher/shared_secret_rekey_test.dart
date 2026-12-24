@@ -24,9 +24,9 @@ void testSharedSecretRekey() {
 
     setUp(() async {
       peer1 =
-          await ECDHKeyExchangeService.generateNew() as ECDHKeyExchangeService;
+          await ECDHKeyExchangeService.generateNewService();
       peer2 =
-          await ECDHKeyExchangeService.generateNew() as ECDHKeyExchangeService;
+          await ECDHKeyExchangeService.generateNewService();
     });
 
     group('deriveSharedSecretCipher (public key only)', () {
@@ -106,8 +106,7 @@ void testSharedSecretRekey() {
         // New signal: the peer republishes a fresh ECDH public key. We derive a
         // new shared key B and add it to the SAME cipher without dropping A.
         final peer2Fresh =
-            await ECDHKeyExchangeService.generateNew()
-                as ECDHKeyExchangeService;
+            await ECDHKeyExchangeService.generateNewService();
         final bLocal = deriveSharedSecretCipher(
           peer1,
           peer2Fresh.publicKey,
@@ -144,8 +143,7 @@ void testSharedSecretRekey() {
         // A frame encrypted under EITHER must decrypt, so no frame is lost
         // whichever cipher the sender picks for encryption.
         final other =
-            await ECDHKeyExchangeService.generateNew()
-                as ECDHKeyExchangeService;
+            await ECDHKeyExchangeService.generateNewService();
         final shared = deriveSharedSecretCipher(peer1, peer2.publicKey, _v4);
         final dataChannel = deriveSharedSecretCipher(
           peer1,
@@ -261,8 +259,7 @@ void testSharedSecretRekey() {
       test('decrypt() throws when no decryption cipher matches the frame\'s '
           'key digest', () async {
         final other =
-            await ECDHKeyExchangeService.generateNew()
-                as ECDHKeyExchangeService;
+            await ECDHKeyExchangeService.generateNewService();
         final sender = createErmesPeerCipher()
           ..addEncryptCipher(
             deriveSharedSecretCipher(peer1, peer2.publicKey, _v4),

@@ -12,6 +12,7 @@ import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
+import 'in_memory_signaling.dart';
 import 'test_helpers.dart';
 import 'test_key_pairs.dart';
 
@@ -26,40 +27,6 @@ final String dualIdA = dualKeyA.publicKey;
 
 /// Peer B IdSignaling.
 final String dualIdB = dualKeyB.publicKey;
-
-class DualMemoryNostr extends INostrSignaling {
-  DualMemoryNostr(this._account, this._store);
-  final String _account;
-  final Map<String, List<int>> _store;
-
-  @override
-  bool isConnected() => true;
-  @override
-  Future<void> connect() async {}
-  @override
-  Future<void> disconnect() async {}
-  @override
-  Future<void> destroy() async {}
-  @override
-  Future<String> publish(List<int> data, {NostrUserId? recipient}) async {
-    _store[_account] = data;
-    return 'id';
-  }
-
-  @override
-  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async {
-    final data = _store[id];
-    return data == null ? null : NostrEventPayload(id: id, data: data);
-  }
-  @override
-  Future<String> subscribe(
-    NostrUserId id,
-    covariant IEventCallback onEvent, {
-    int? since,
-  }) async => 'sub';
-  @override
-  Future<void> unsubscribe(NostrUserId id) async {}
-}
 
 /// Advertises a loopback endpoint for each family this host runs.
 class DualSignalHandler extends ErmesSignalingHandler {
@@ -139,7 +106,7 @@ Future<DualHost> dualHost(
     port6: v6 ? raws.last.port : null,
   );
   final server = ErmesSignalingServer(
-    nostrSignaling: DualMemoryNostr(id, store),
+    nostrSignaling: InMemoryNostrSignaling(id, store),
     keyPair: keyPair,
   );
   final orc = OrcErmes(

@@ -161,8 +161,8 @@ void main() {
         expect(ids, contains(4));
       });
 
-      test('retrieve throws UnimplementedError when the repository has no '
-          'fromJsonFactory (falls back to StorageType.fromJson)', () async {
+      test('retrieve throws ErmesStorageException when the repository has no '
+          'fromJsonFactory', () async {
         final noFactoryRepo = ErmesStorageRepository<MessageType>(
           WorkDb.memory(),
           'no_factory_collection',
@@ -176,7 +176,7 @@ void main() {
 
         await expectLater(
           noFactoryService.retrieve(5),
-          throwsA(isA<UnimplementedError>()),
+          throwsA(isA<ErmesStorageException>()),
         );
 
         await noFactoryRepo.destroy();

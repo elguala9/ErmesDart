@@ -10,6 +10,7 @@ import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/dual_stack_hosts.dart';
+import '../../../helpers/in_memory_signaling.dart';
 import '../../../helpers/test_helpers.dart';
 import '../../../helpers/test_key_pairs.dart';
 
@@ -83,7 +84,7 @@ Future<DualHost> _host(String id, Map<String, List<int>> store, int adv) async {
   );
   final orc = OrcErmes(
     signalingServer: ErmesSignalingServer(
-      nostrSignaling: DualMemoryNostr(id, store),
+      nostrSignaling: InMemoryNostrSignaling(id, store),
       keyPair: testKeyPairOf(id),
     ),
     signalingHandler: handler,

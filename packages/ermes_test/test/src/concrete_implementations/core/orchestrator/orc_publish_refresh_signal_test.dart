@@ -7,6 +7,14 @@ import 'package:test/test.dart';
 
 import '../../../helpers/in_memory_signaling.dart';
 import '../../../helpers/test_key_pairs.dart';
+import '../../../helpers/wait_until.dart';
+
+/// Fixed settle after opening connections: the peers are connected through
+/// an async handshake that has no synchronous condition to poll.
+const Duration _connectSettle = Duration(seconds: 2);
+
+/// Waits for the wall-clock (seconds resolution) to tick before republishing.
+const Duration _clockTickWindow = Duration(milliseconds: 1100);
 
 /// 64-char hex account id (compatible with `ErmesIdValidator`).
 String _hexAccountId(int value) => testIdSignaling(value);
@@ -63,7 +71,7 @@ void testPublishSignal() {
       await orc.publishSignal();
       final first = await server.getSignal(accountId, forceRefresh: true);
 
-      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await Future<void>.delayed(_clockTickWindow);
       await orc.publishSignal();
       final second = await server.getSignal(accountId, forceRefresh: true);
 
@@ -163,7 +171,7 @@ void testRefreshSocket() {
           orcA.openConnection(accountIdB),
           orcB.openConnection(accountIdA),
         ]);
-        await Future<void>.delayed(const Duration(seconds: 2));
+        await Future<void>.delayed(_connectSettle);
       });
 
       test('keeps the connection alive', () async {
@@ -194,11 +202,10 @@ void testRefreshSocket() {
         final payload = Uint8List.fromList([7, 8, 9]);
         await orcA.send(payload, accountIdB);
 
-        var waited = 0;
-        while (receiveCountB == 0 && waited < 30) {
-          await Future<void>.delayed(const Duration(milliseconds: 200));
-          waited++;
-        }
+        await waitUntil(
+          () => receiveCountB > 0,
+          description: 'message delivered',
+        );
         expect(receiveCountB, greaterThan(0));
         expect(receivedByB, equals(payload));
       });
@@ -223,21 +230,19 @@ void testRefreshSocket() {
 
           final dataAB = Uint8List.fromList([1, 2, 3]);
           await orcA.send(dataAB, accountIdB);
-          var waited = 0;
-          while (receiveCountB == 0 && waited < 30) {
-            await Future<void>.delayed(const Duration(milliseconds: 200));
-            waited++;
-          }
+          await waitUntil(
+            () => receiveCountB > 0,
+            description: 'message delivered',
+          );
           expect(receiveCountB, greaterThan(0));
           expect(receivedByB, equals(dataAB));
 
           final dataBA = Uint8List.fromList([4, 5, 6]);
           await orcB.send(dataBA, accountIdA);
-          waited = 0;
-          while (receiveCountA == 0 && waited < 30) {
-            await Future<void>.delayed(const Duration(milliseconds: 200));
-            waited++;
-          }
+          await waitUntil(
+            () => receiveCountA > 0,
+            description: 'message delivered',
+          );
           expect(receiveCountA, greaterThan(0));
           expect(receivedByA, equals(dataBA));
         },
@@ -259,7 +264,7 @@ void testRefreshSocket() {
             orcA.openConnection(accountIdC),
             peerC.orc.openConnection(accountIdA),
           ]);
-          await Future<void>.delayed(const Duration(seconds: 2));
+          await Future<void>.delayed(_connectSettle);
 
           expect(await orcA.getConnections(), contains(accountIdC));
           await peerC.orc.destroy();
@@ -347,11 +352,10 @@ void testRefreshSocket() {
             await orcA.send(Uint8List.fromList([i]), accountIdB);
           }
 
-          var waited = 0;
-          while (received.length < 5 && waited < 50) {
-            await Future<void>.delayed(const Duration(milliseconds: 200));
-            waited++;
-          }
+          await waitUntil(
+            () => received.length >= 5,
+            description: 'message delivered',
+          );
           expect(received, equals([1, 2, 3, 4, 5]));
         },
       );
@@ -371,7 +375,7 @@ void testRefreshSocket() {
             orcA.openConnection(accountIdC),
             peerC.orc.openConnection(accountIdA),
           ]);
-          await Future<void>.delayed(const Duration(seconds: 2));
+          await Future<void>.delayed(_connectSettle);
 
           await orcA.refreshSocket();
 
@@ -386,12 +390,10 @@ void testRefreshSocket() {
           await orcA.send(Uint8List.fromList([9, 9]), accountIdB);
           await orcA.send(Uint8List.fromList([8, 8]), accountIdC);
 
-          var waited = 0;
-          while ((receivedByB.isEmpty || receivedByC.isEmpty) &&
-              waited < 30) {
-            await Future<void>.delayed(const Duration(milliseconds: 200));
-            waited++;
-          }
+          await waitUntil(
+            () => receivedByB.isNotEmpty && receivedByC.isNotEmpty,
+            description: 'message delivered',
+          );
           expect(receivedByB, equals(Uint8List.fromList([9, 9])));
           expect(receivedByC, equals(Uint8List.fromList([8, 8])));
 
@@ -415,7 +417,7 @@ void testRefreshSocket() {
             orcA.openConnection(accountIdD),
             peerD.orc.openConnection(accountIdA),
           ]);
-          await Future<void>.delayed(const Duration(seconds: 2));
+          await Future<void>.delayed(_connectSettle);
 
           final connectionsA = await orcA.getConnections();
           expect(connectionsA, contains(accountIdB));

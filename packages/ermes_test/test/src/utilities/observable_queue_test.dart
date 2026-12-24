@@ -1,3 +1,4 @@
+import 'package:ermes_core/src/support/exceptions.dart';
 import 'package:ermes_core/src/utility/observable_queue.dart';
 import 'package:test/test.dart';
 
@@ -29,7 +30,7 @@ void main() {
 
         expect(
           queue.shift,
-          throwsA(isA<StateError>()),
+          throwsA(isA<CoreException>()),
         );
       });
 
@@ -57,7 +58,7 @@ void main() {
 
         expect(
           () => queue.push(3),
-          throwsA(isA<StateError>()),
+          throwsA(isA<CoreException>()),
         );
       });
 
@@ -78,7 +79,7 @@ void main() {
 
         expect(
           () => queue.push(3),
-          isNot(throwsA(isA<StateError>())),
+          isNot(throwsA(isA<CoreException>())),
         );
       });
     });

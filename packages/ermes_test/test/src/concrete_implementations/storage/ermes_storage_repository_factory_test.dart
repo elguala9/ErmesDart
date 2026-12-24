@@ -5,6 +5,7 @@ import 'package:ermes_storage/ermes_storage.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 import 'package:work_db/work_db.dart';
+import '../../helpers/typed_as.dart';
 
 /// Test data model for testing factory method parameter
 class TestStorageItem implements StorageType {
@@ -16,9 +17,9 @@ class TestStorageItem implements StorageType {
 
   factory TestStorageItem.fromJson(Map<String, dynamic> json) =>
       TestStorageItem(
-        id: json['id'] as int,
-        content: json['content'] as String,
-        version: json['version'] as int? ?? 1,
+        id: typedAs<int>(json['id']),
+        content: typedAs<String>(json['content']),
+        version: typedAs<int?>(json['version']) ?? 1,
       );
 
   @override
@@ -320,8 +321,8 @@ void main() {
     });
 
     test(
-        'retrieve throws UnimplementedError when no fromJsonFactory is '
-        'supplied (falls back to the abstract StorageType.fromJson)',
+        'retrieve throws ErmesStorageException when no fromJsonFactory is '
+        'supplied',
         () async {
       final repo = ErmesStorageRepository<TestStorageItem>(
         db,
@@ -332,7 +333,7 @@ void main() {
 
       await expectLater(
         repo.retrieve(1),
-        throwsA(isA<UnimplementedError>()),
+        throwsA(isA<ErmesStorageException>()),
       );
     });
 
@@ -390,8 +391,8 @@ void main() {
     // silently corrupting the returned id list rather than surfacing the
     // inconsistency.
     test(
-        'BUG: listOfIds silently coerces a non-numeric stored id to 0 '
-        'instead of throwing or reporting the malformed entry', () async {
+        'listOfIds throws ErmesStorageException for a non-numeric stored id',
+        () async {
       const collection = 'malformed_id_collection';
       final repo = ErmesStorageRepository<TestStorageItem>(
         db,
@@ -409,8 +410,10 @@ void main() {
         ),
       );
 
-      final ids = await repo.listOfIds();
-      expect(ids, contains(0));
+      await expectLater(
+        repo.listOfIds(),
+        throwsA(isA<ErmesStorageException>()),
+      );
     });
   });
 }

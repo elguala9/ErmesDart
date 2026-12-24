@@ -27,11 +27,17 @@ void testIdHandlerRepository() {
       });
 
       test('should reject a max below 1', () {
-        expect(() => IdHandlerRepository(max: 0), throwsArgumentError);
+        expect(
+          () => IdHandlerRepository(max: 0),
+          throwsA(isA<ErmesValidationException>()),
+        );
       });
 
       test('should reject a negative max', () {
-        expect(() => IdHandlerRepository(max: -1), throwsArgumentError);
+        expect(
+          () => IdHandlerRepository(max: -1),
+          throwsA(isA<ErmesValidationException>()),
+        );
       });
 
       test('should accept max of exactly 1', () {
@@ -44,14 +50,14 @@ void testIdHandlerRepository() {
       test('should reject a negative start', () {
         expect(
           () => IdHandlerRepository(start: -1),
-          throwsArgumentError,
+          throwsA(isA<ErmesValidationException>()),
         );
       });
 
       test('should reject a start greater than max', () {
         expect(
           () => IdHandlerRepository(max: 10, start: 11),
-          throwsArgumentError,
+          throwsA(isA<ErmesValidationException>()),
         );
       });
 
@@ -129,13 +135,19 @@ void testIdHandlerRepository() {
       });
 
       test('should reject a negative counter', () {
-        expect(() => repository.setCounter(-1), throwsArgumentError);
+        expect(
+          () => repository.setCounter(-1),
+          throwsA(isA<ErmesValidationException>()),
+        );
       });
 
       test('should reject a counter exceeding max', () {
         final customRepo = IdHandlerRepository(max: 100);
 
-        expect(() => customRepo.setCounter(101), throwsArgumentError);
+        expect(
+          () => customRepo.setCounter(101),
+          throwsA(isA<ErmesValidationException>()),
+        );
       });
 
       test('should accept a counter of exactly 0', () {
@@ -153,7 +165,10 @@ void testIdHandlerRepository() {
 
       test('should leave the counter unchanged after a rejected call', () {
         repository.setCounter(50);
-        expect(() => repository.setCounter(-1), throwsArgumentError);
+        expect(
+          () => repository.setCounter(-1),
+          throwsA(isA<ErmesValidationException>()),
+        );
         expect(repository.getCurrent(), equals(50));
       });
     });

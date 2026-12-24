@@ -42,11 +42,11 @@ void testIdHandlerFactory() {
         expect(repo2.getNewId(), equals(101));
       });
 
-      test('should propagate an invalid start as ArgumentError', () {
+      test('should propagate an invalid start as ErmesValidationException', () {
         const input = IdHandlerRepositoryInput(max: 10, start: 11);
         expect(
           () => IdHandlerFactory.createRepository(input),
-          throwsArgumentError,
+          throwsA(isA<ErmesValidationException>()),
         );
       });
     });
@@ -65,8 +65,7 @@ void testIdHandlerFactory() {
         expect(service.getNewId(), equals(10));
       });
 
-      test('should build its own repository from inputForRepo when given',
-          () {
+      test('should build its own repository from inputForRepo when given', () {
         final service = IdHandlerFactory.createService(
           IdHandlerServiceInput(
             repo: IdHandlerFactory.createRepository(

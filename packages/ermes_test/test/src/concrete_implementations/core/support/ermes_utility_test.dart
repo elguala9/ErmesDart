@@ -24,13 +24,13 @@ void testObservableQueue() {
         expect(queue.shift(), equals(3));
       });
 
-      test('push with maxSize throws StateError when full', () {
+      test('push with maxSize throws CoreException when full', () {
         final queue = ObservableQueue<int>(2)
           ..push(1)
           ..push(2);
         expect(
           () => queue.push(3),
-          throwsA(isA<StateError>()),
+          throwsA(isA<CoreException>()),
         );
       });
 
@@ -44,11 +44,11 @@ void testObservableQueue() {
     });
 
     group('shift()', () {
-      test('throws StateError when empty', () {
+      test('throws CoreException when empty', () {
         final queue = ObservableQueue<int>();
         expect(
           queue.shift,
-          throwsA(isA<StateError>()),
+          throwsA(isA<CoreException>()),
         );
       });
     });
@@ -164,7 +164,7 @@ void testObservableQueue() {
         final queue = ObservableQueue<int>(0);
         expect(
           () => queue.push(1),
-          throwsA(isA<StateError>()),
+          throwsA(isA<CoreException>()),
         );
       });
     });

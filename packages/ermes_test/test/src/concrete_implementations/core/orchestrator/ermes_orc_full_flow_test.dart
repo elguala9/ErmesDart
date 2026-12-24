@@ -6,90 +6,12 @@ import 'package:ermes_core/ermes_core.dart';
 import 'package:ermes_core_init/ermes_core_init.dart';
 import 'package:ermes_signaling/ermes_signaling.dart';
 import 'package:iermes/iermes.dart';
-import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
+import '../../../helpers/in_memory_signaling.dart';
 import '../../../helpers/test_helpers.dart';
 import '../../../helpers/test_key_pairs.dart';
-
-/// In-memory Nostr signaling that shares signal data between
-/// multiple instances via a common [Map].
-class _SharedMemoryNostrSignaling extends INostrSignaling {
-
-  _SharedMemoryNostrSignaling(this._accountId, this._store);
-  final String _accountId;
-  final Map<String, List<int>> _store;
-
-  @override
-  bool isConnected() => true;
-
-  @override
-  Future<void> connect() async {}
-
-  @override
-  Future<void> disconnect() async {}
-
-  @override
-  Future<void> destroy() async {}
-
-  @override
-  Future<String> publish(List<int> data, {NostrUserId? recipient}) async {
-    _store[_accountId] = data;
-    return 'fake-event-id';
-  }
-
-  @override
-  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
-      NostrEventPayload(id: id, data: _store[id] ?? []);
-
-  @override
-  Future<String> subscribe(
-    NostrUserId id,
-    covariant IEventCallback onEvent, {
-    int? since,
-  }) async =>
-      'fake-sub-id';
-
-  @override
-  Future<void> unsubscribe(NostrUserId id) async {}
-
-}
-
-/// Signaling handler that overrides [createSignal] to return
-/// a signal with the local IP and port without doing STUN discovery.
-/// This avoids the ~30s delay from STUN timeouts in test environments.
-class _FastSignalingHandler extends ErmesSignalingHandler {
-  _FastSignalingHandler(
-    super.handler,
-    super.shspSocket,
-    super.bookService, {
-    required int localPort,
-  }) : _localPort = localPort,
-        super.create(overridePort: localPort);
-
-  final int _localPort;
-
-  @override
-  Future<ISignalErmes> createSignal([
-    IdAccountType? remotePeerId,
-    String? localPublicKey,
-    String? localIdSignaling,
-  ]) async {
-    final nowEpoch =
-        DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
-    return SignalErmes(
-      idSignaling: localIdSignaling ?? 'test-peer',
-      ipv4Port: _localPort.toString(),
-      ipv4: '127.0.0.1',
-      ipv6Port: '',
-      ipv6: '',
-      publicKey: localPublicKey ?? '',
-      epochTimestampStartConversation: nowEpoch,
-      epochTimestampExpireConversation: nowEpoch + 600,
-    );
-  }
-}
 
 void main() {
   testOrcErmesFullFlow();
@@ -139,18 +61,14 @@ void testOrcErmesFullFlow() {
       // its own socket, shared by both peers exactly as the singleton was.
       final stunHandler = await createTestStunShspHandler();
 
-      final handlerA = _FastSignalingHandler(
-        stunHandler, shspA, bookA,
-        localPort: rawA.port,
-      );
-      final handlerB = _FastSignalingHandler(
-        stunHandler, shspB, bookB,
-        localPort: rawB.port,
-      );
+      final handlerA =
+          LocalhostSignalingHandler(stunHandler, shspA, bookA, rawA.port);
+      final handlerB =
+          LocalhostSignalingHandler(stunHandler, shspB, bookB, rawB.port);
 
       final sharedStore = <String, List<int>>{};
-      final sigA = _SharedMemoryNostrSignaling(peerAId, sharedStore);
-      final sigB = _SharedMemoryNostrSignaling(peerBId, sharedStore);
+      final sigA = InMemoryNostrSignaling(peerAId, sharedStore);
+      final sigB = InMemoryNostrSignaling(peerBId, sharedStore);
 
       final serverA = ErmesSignalingServer(
         nostrSignaling: sigA,

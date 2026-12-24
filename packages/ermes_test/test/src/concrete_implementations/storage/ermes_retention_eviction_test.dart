@@ -24,12 +24,14 @@ void testErmesRetentionEviction() {
     setUp(() async {
       repository = await TestErmesRepository.create(open: true);
       idHandler = IdHandlerServiceFactory.createDefault();
-      sendRepo = ErmesSendRepo(repository, idHandler);
-      await sendRepo.storageRoot.clear();
+      final storage = ErmesSendRepo(repository, idHandler).storageRoot;
+      await storage.clear();
       now = DateTime(2026, 11, 20, 12);
-      sendRepo.retention = ErmesRetransmissionRetention(
-        storage: sendRepo.storageRoot,
-        clock: () => now,
+      sendRepo = ErmesSendRepo(
+        repository,
+        idHandler,
+        defaultMaxSize,
+        ErmesRetransmissionRetention(storage: storage, clock: () => now),
       );
     });
 

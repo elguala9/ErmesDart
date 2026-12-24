@@ -5,37 +5,12 @@ import 'package:ermes_storage/ermes_storage.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 import 'package:work_db/work_db.dart';
+import '../../helpers/storage_test_message.dart';
+import '../../helpers/typed_as.dart';
 
 // ---------------------------------------------------------------------------
 // Real, minimal StorageType used by the encryption-at-rest tests.
 // ---------------------------------------------------------------------------
-
-class _SecretMsg implements StorageType {
-  const _SecretMsg({required this.id, required this.content});
-
-  factory _SecretMsg.fromJson(Map<String, dynamic> json) => _SecretMsg(
-        id: json['id'] as int,
-        content: json['content'] as String,
-      );
-
-  @override
-  final int id;
-  final String content;
-
-  @override
-  Map<String, dynamic> get json => {'id': id, 'content': content};
-
-  @override
-  Map<String, dynamic> toJson({bool includePrivate = false}) => json;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is _SecretMsg && id == other.id && content == other.content;
-
-  @override
-  int get hashCode => Object.hash(id, content);
-}
 
 /// Builds a deterministic 256-bit AES key from a single seed byte so each
 /// test can use a distinct, fully-sized real key.
@@ -68,7 +43,7 @@ void testStorageEncryptionAtRest() {
         final dataField = out[_dataField];
         expect(dataField, isA<String>());
 
-        final encoded = dataField as String;
+        final encoded = typedAs<String>(dataField);
         // The ciphertext must not embed the plaintext.
         expect(encoded.contains(plaintext), isFalse);
 
@@ -156,28 +131,28 @@ void testStorageEncryptionAtRest() {
       });
 
       test('repository round-trips data with an encryption service', () async {
-        final repo = ErmesStorageRepository<_SecretMsg>(
+        final repo = ErmesStorageRepository<StorageTestMessage>(
           db,
           collection,
-          _SecretMsg.fromJson,
+          StorageTestMessage.fromJson,
           AesStorageEncryptionService(_key256(5)),
         );
 
-        await repo.store(const _SecretMsg(id: 1, content: 'at-rest'));
+        await repo.store(const StorageTestMessage(id: 1, content: 'at-rest'));
         final result = await repo.retrieve(1);
         expect(result?.content, equals('at-rest'));
       });
 
       test('the raw stored item is encrypted, not plaintext', () async {
         const secret = 'never-store-me-in-clear';
-        final repo = ErmesStorageRepository<_SecretMsg>(
+        final repo = ErmesStorageRepository<StorageTestMessage>(
           db,
           collection,
-          _SecretMsg.fromJson,
+          StorageTestMessage.fromJson,
           AesStorageEncryptionService(_key256(6)),
         );
 
-        await repo.store(const _SecretMsg(id: 1, content: secret));
+        await repo.store(const StorageTestMessage(id: 1, content: secret));
 
         // Read the raw backing record straight from the db, bypassing the
         // repository's decryption, to confirm it is ciphertext at rest.
@@ -185,7 +160,7 @@ void testStorageEncryptionAtRest() {
           ItemId(id: '1', collection: collection),
         );
         expect(raw, isNotNull);
-        final stored = Map<String, dynamic>.from(raw!.item as Map);
+        final stored = Map<String, dynamic>.from(typedAs<Map<String, dynamic>>(raw!.item));
         expect(stored[_encryptedMarker], isTrue);
         expect(jsonEncode(stored).contains(secret), isFalse);
       });
@@ -193,18 +168,18 @@ void testStorageEncryptionAtRest() {
       test('a fresh repository with the right key reads encrypted data',
           () async {
         final key = _key256(7);
-        final writer = ErmesStorageRepository<_SecretMsg>(
+        final writer = ErmesStorageRepository<StorageTestMessage>(
           db,
           collection,
-          _SecretMsg.fromJson,
+          StorageTestMessage.fromJson,
           AesStorageEncryptionService(key),
         );
-        await writer.store(const _SecretMsg(id: 1, content: 'shared'));
+        await writer.store(const StorageTestMessage(id: 1, content: 'shared'));
 
-        final reader = ErmesStorageRepository<_SecretMsg>(
+        final reader = ErmesStorageRepository<StorageTestMessage>(
           db,
           collection,
-          _SecretMsg.fromJson,
+          StorageTestMessage.fromJson,
           AesStorageEncryptionService(key),
         );
         expect((await reader.retrieve(1))?.content, equals('shared'));
@@ -217,10 +192,11 @@ void testStorageEncryptionAtRest() {
         expect(recovered, equals(<String, dynamic>{}));
       });
 
-      test('decrypt throws when the marker is true but the data field is '
-          'missing (null cast to String)', () {
+      test('decrypt throws ErmesStorageException when the marker is true but '
+          'the data field is missing', () {
         final malformed = {_encryptedMarker: true};
-        expect(() => service.decrypt(malformed), throwsA(isA<TypeError>()));
+        expect(() => service.decrypt(malformed),
+            throwsA(isA<ErmesStorageException>()));
       });
 
       test('decrypt throws FormatException when the data field is not '

@@ -99,15 +99,6 @@ void testErmesMessageControlRepository() {
       expect(repo.numberOfMissingIds(), equals(0));
     });
 
-    test('saveState should not throw', () async {
-      repo.idArrived(1);
-      await repo.saveState();
-    });
-
-    test('loadState should not throw', () async {
-      await repo.loadState();
-    });
-
     test('lastId getter should return highest seen ID', () {
       expect(repo.lastId, isNull);
 

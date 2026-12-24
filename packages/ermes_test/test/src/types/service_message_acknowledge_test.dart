@@ -1,5 +1,6 @@
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
+import '../helpers/typed_as.dart';
 
 void main() {
   group('ServiceMessage - Acknowledge Fields', () {
@@ -42,8 +43,9 @@ void main() {
 
       expect(msg, isA<ServiceMessageAcknowledge>());
       expect(msg.id, equals(1));
-      expect((msg as ServiceMessageAcknowledge).ackCurrentId, equals(10));
-      expect(msg.ackLastReceivedId, equals(5));
+      final ack = typedAs<ServiceMessageAcknowledge>(msg);
+      expect(ack.ackCurrentId, equals(10));
+      expect(ack.ackLastReceivedId, equals(5));
     });
 
     test('JSON round-trip preserves acknowledge fields', () {
@@ -57,10 +59,13 @@ void main() {
       final reconstructed = ServiceMessage.fromJson(json);
 
       expect(reconstructed, equals(original));
-      expect((reconstructed as ServiceMessageAcknowledge).ackCurrentId,
-          equals(original.ackCurrentId));
+      final ack = typedAs<ServiceMessageAcknowledge>(reconstructed);
       expect(
-        reconstructed.ackLastReceivedId,
+        ack.ackCurrentId,
+        equals(original.ackCurrentId),
+      );
+      expect(
+        ack.ackLastReceivedId,
         equals(original.ackLastReceivedId),
       );
     });
@@ -172,8 +177,8 @@ void main() {
       final reconstructed = ServiceMessage.fromJson(json);
 
       expect(reconstructed, isA<ServiceMessageArrayRequest>());
-      expect((reconstructed as ServiceMessageArrayRequest).arrayId,
-          equals([1, 2, 3]));
+      final request = typedAs<ServiceMessageArrayRequest>(reconstructed);
+      expect(request.arrayId, equals([1, 2, 3]));
     });
 
     test('Connection close message', () {

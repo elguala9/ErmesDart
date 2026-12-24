@@ -102,7 +102,7 @@ void testInjectionMessageControl() {
 
       setUp(() {
         repo = ErmesMessageControlFactory.createRepository();
-        service = ErmesMessageControlService.createWithRepository(repo);
+        service = ErmesMessageControlService(repo);
       });
 
       test('initial state has zero missing IDs', () {
@@ -155,7 +155,7 @@ void testInjectionMessageControl() {
         final repo = ErmesMessageControlFactory.createRepository();
 
         // Fully sequential, no gaps ever opened.
-        final service = ErmesMessageControlService.createWithRepository(repo)
+        final service = ErmesMessageControlService(repo)
           ..idArrived(0)
           ..idArrived(1)
           ..idArrived(2);
@@ -172,7 +172,7 @@ void testInjectionMessageControl() {
           'removed from the missing set', () {
         final repo = ErmesMessageControlFactory.createRepository();
 
-        final service = ErmesMessageControlService.createWithRepository(repo)
+        final service = ErmesMessageControlService(repo)
           ..idArrived(0)
           ..idArrived(3); // opens a gap on ids 1 and 2
         expect(service.numberOfMissingIds(), equals(2));
@@ -197,28 +197,10 @@ void testInjectionMessageControl() {
         expect(identical(first, second), isTrue);
       });
 
-      test(
-          'a frequencyIdSaveState of zero saves internal state on every gap '
-          'event without throwing (boundary below the documented default)',
-          () {
-        const zeroFrequencyKey = 'test-message-control-injection-zero-freq';
-        const ErmesMessageControlInjector(frequencyIdSaveState: 0)
-            .registerAllSingletonsMessageControl(key: zeroFrequencyKey);
-        final svc = RegistryManager.instance
-            .getInstance<IErmesMessageControlService>(key: zeroFrequencyKey);
-
-        expect(
-          () => svc
-            ..idArrived(0)
-            ..idArrived(2),
-          returnsNormally,
-        );
-      });
-
       test('the legacy setCallbackIdsToRequest API replaces any previously '
           'registered legacy callback rather than accumulating it', () async {
         final repo = ErmesMessageControlFactory.createRepository();
-        final service = ErmesMessageControlService.createWithRepository(repo);
+        final service = ErmesMessageControlService(repo);
         var firstCallCount = 0;
         var secondCallCount = 0;
 

@@ -20,10 +20,8 @@ void testTwoPeerCipherExchange() {
 
     setUp(() async {
       // Each peer generates its own key pair
-      peer1KeyExchange = await ECDHKeyExchangeService.generateNew()
-          as ECDHKeyExchangeService;
-      peer2KeyExchange = await ECDHKeyExchangeService.generateNew()
-          as ECDHKeyExchangeService;
+      peer1KeyExchange = await ECDHKeyExchangeService.generateNewService();
+      peer2KeyExchange = await ECDHKeyExchangeService.generateNewService();
 
       // Create peer ciphers for managing multiple keys
       peer1Cipher = createErmesPeerCipher();
@@ -221,8 +219,7 @@ void testTwoPeerCipherExchange() {
     group('Multi-Cipher Scenarios', () {
       test('peer can add additional decrypt cipher', () async {
         // Create a third key exchange for a new peer
-        final peer3KeyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer3KeyExchange = await ECDHKeyExchangeService.generateNewService();
         final peer3ToP1Cipher = peer1KeyExchange
             .generateISymmetric(peer3KeyExchange.serialize());
 
@@ -243,8 +240,7 @@ void testTwoPeerCipherExchange() {
 
       test('peer can add additional encrypt cipher and uses latest', () async {
         // Create a third key exchange
-        final peer3KeyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer3KeyExchange = await ECDHKeyExchangeService.generateNewService();
         final peer3FromP1Cipher = peer3KeyExchange
             .generateISymmetric(peer1KeyExchange.serialize());
 
@@ -359,12 +355,12 @@ void testTwoPeerCipherExchange() {
 
     group('Algorithm Variants', () {
       test('works with DES algorithm', () async {
-        final p1 = await ECDHKeyExchangeService.generateNew(
+        final p1 = await ECDHKeyExchangeService.generateNewService(
           SymmetricCipherAlgorithmEnum.des,
-        ) as ECDHKeyExchangeService;
-        final p2 = await ECDHKeyExchangeService.generateNew(
+        );
+        final p2 = await ECDHKeyExchangeService.generateNewService(
           SymmetricCipherAlgorithmEnum.des,
-        ) as ECDHKeyExchangeService;
+        );
 
         final cipher1 = p1.generateISymmetric(p2.serialize());
         final cipher2 = p2.generateISymmetric(p1.serialize());

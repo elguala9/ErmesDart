@@ -2,6 +2,8 @@ import 'package:cryptdart/cryptdart.dart';
 import 'package:ermes_cipher/ermes_cipher.dart';
 import 'package:test/test.dart';
 
+import '../../helpers/ecdh_helpers.dart';
+
 void main() {
   testECDHKeyExchange();
 }
@@ -10,8 +12,7 @@ void testECDHKeyExchange() {
   group('ECDHKeyExchangeService', () {
     group('Key Generation', () {
       test('generateNew creates valid key pair', () async {
-        final keyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final keyExchange = await ECDHKeyExchangeService.generateNewService();
 
         expect(keyExchange.publicKey, isNotEmpty);
         expect(keyExchange.privateKey, isNotEmpty);
@@ -20,10 +21,8 @@ void testECDHKeyExchange() {
       });
 
       test('generateKeyPair generates different keys on each call', () async {
-        final exchange1 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final exchange2 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final exchange1 = await ECDHKeyExchangeService.generateNewService();
+        final exchange2 = await ECDHKeyExchangeService.generateNewService();
 
         expect(exchange1.publicKey, isNot(equals(exchange2.publicKey)));
         expect(exchange1.privateKey, isNot(equals(exchange2.privateKey)));
@@ -31,8 +30,7 @@ void testECDHKeyExchange() {
 
       test('expirationDate is set to 24 hours from now', () async {
         final beforeGeneration = DateTime.now();
-        final keyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final keyExchange = await ECDHKeyExchangeService.generateNewService();
 
         expect(keyExchange.expirationDate, isNotNull);
         final expiryDiff =
@@ -44,8 +42,7 @@ void testECDHKeyExchange() {
 
     group('Serialization', () {
       test('serialize returns valid base64url string', () async {
-        final keyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final keyExchange = await ECDHKeyExchangeService.generateNewService();
         final serialized = keyExchange.serialize();
 
         expect(serialized, isNotEmpty);
@@ -54,8 +51,7 @@ void testECDHKeyExchange() {
       });
 
       test('serialize output is compact', () async {
-        final keyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final keyExchange = await ECDHKeyExchangeService.generateNewService();
         final serialized = keyExchange.serialize();
 
         // Base64url of 105 bytes should be around 140 chars
@@ -64,8 +60,7 @@ void testECDHKeyExchange() {
       });
 
       test('deserialize restores original key pair', () async {
-        final original = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final original = await ECDHKeyExchangeService.generateNewService();
         final serialized = original.serialize();
 
         final restored = ECDHKeyExchangeService.deserialize(serialized);
@@ -75,9 +70,9 @@ void testECDHKeyExchange() {
       });
 
       test('deserialize with custom symmetric algorithm', () async {
-        final original = await ECDHKeyExchangeService.generateNew(
+        final original = await ECDHKeyExchangeService.generateNewService(
           SymmetricCipherAlgorithmEnum.des,
-        ) as ECDHKeyExchangeService;
+        );
         final serialized = original.serialize();
 
         final restored = ECDHKeyExchangeService.deserialize(
@@ -90,8 +85,7 @@ void testECDHKeyExchange() {
       });
 
       test('roundtrip serialization preserves all data', () async {
-        final original = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final original = await ECDHKeyExchangeService.generateNewService();
         final serialized = original.serialize();
         final restored = ECDHKeyExchangeService.deserialize(serialized);
 
@@ -110,7 +104,7 @@ void testECDHKeyExchange() {
       test('deserialize fails with truncated data', () {
         expect(
           () => ECDHKeyExchangeService.deserialize('AA=='),
-          throwsA(isA<FormatException>()),
+          throwsA(isA<CipherException>()),
         );
       });
     });
@@ -118,10 +112,8 @@ void testECDHKeyExchange() {
     group('Shared Secret Generation', () {
       test('generateSharedSecret with two keys produces same result both ways',
           () async {
-        final peer1 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final peer2 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer1 = await ECDHKeyExchangeService.generateNewService();
+        final peer2 = await ECDHKeyExchangeService.generateNewService();
 
         final secret1 = peer1.generateSharedSecret(peer2.publicKey);
         final secret2 = peer2.generateSharedSecret(peer1.publicKey);
@@ -132,12 +124,9 @@ void testECDHKeyExchange() {
       test(
         'generateSharedSecret produces different secrets for different peers',
         () async {
-        final peer1 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final peer2 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final peer3 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer1 = await ECDHKeyExchangeService.generateNewService();
+        final peer2 = await ECDHKeyExchangeService.generateNewService();
+        final peer3 = await ECDHKeyExchangeService.generateNewService();
 
         final secret12 = peer1.generateSharedSecret(peer2.publicKey);
         final secret13 = peer1.generateSharedSecret(peer3.publicKey);
@@ -146,10 +135,8 @@ void testECDHKeyExchange() {
       });
 
       test('generateSharedSecret produces non-empty result', () async {
-        final peer1 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final peer2 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer1 = await ECDHKeyExchangeService.generateNewService();
+        final peer2 = await ECDHKeyExchangeService.generateNewService();
 
         final secret = peer1.generateSharedSecret(peer2.publicKey);
 
@@ -159,10 +146,8 @@ void testECDHKeyExchange() {
 
     group('Symmetric Cipher Generation', () {
       test('generateISymmetric creates valid symmetric cipher', () async {
-        final peer1 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final peer2 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer1 = await ECDHKeyExchangeService.generateNewService();
+        final peer2 = await ECDHKeyExchangeService.generateNewService();
 
         final peer2Serialized = peer2.serialize();
         final cipher = peer1.generateISymmetric(peer2Serialized);
@@ -175,15 +160,13 @@ void testECDHKeyExchange() {
 
     group('Property Delegation', () {
       test('algorithm delegates to underlying exchange', () async {
-        final keyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final keyExchange = await ECDHKeyExchangeService.generateNewService();
 
         expect(keyExchange.algorithm, equals(KeyExchangeAlgorithm.ecdh));
       });
 
       test('publicKey delegates to underlying exchange', () async {
-        final keyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final keyExchange = await ECDHKeyExchangeService.generateNewService();
         final publicKey1 = keyExchange.publicKey;
         final publicKey2 = keyExchange.publicKey;
 
@@ -191,15 +174,13 @@ void testECDHKeyExchange() {
       });
 
       test('getPublicKey returns same as publicKey property', () async {
-        final keyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final keyExchange = await ECDHKeyExchangeService.generateNewService();
 
         expect(keyExchange.getPublicKey(), equals(keyExchange.publicKey));
       });
 
       test('expirationTimes can be null', () async {
-        final keyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final keyExchange = await ECDHKeyExchangeService.generateNewService();
 
         expect(keyExchange.expirationTimes, isNull);
       });
@@ -207,21 +188,20 @@ void testECDHKeyExchange() {
 
     group('Factory Methods', () {
       test('generateFromSerialize deserializes correctly', () async {
-        final original = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final original = await ECDHKeyExchangeService.generateNewService();
         final serialized = original.serialize();
 
         final restored =
-            ECDHKeyExchangeService.generateFromSerialize(serialized)
-                as ECDHKeyExchangeService;
+            asEcdhService(
+          ECDHKeyExchangeService.generateFromSerialize(serialized),
+        );
 
         expect(restored.publicKey, equals(original.publicKey));
         expect(restored.privateKey, equals(original.privateKey));
       });
 
       test('generateNew uses default symmetric algorithm', () async {
-        final keyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final keyExchange = await ECDHKeyExchangeService.generateNewService();
 
         expect(keyExchange.symmetricAlgorithm,
             equals(SymmetricCipherAlgorithmEnum.aes));

@@ -30,13 +30,15 @@ void testIdHandlerServiceFactory() {
       test('should reject a start greater than max', () {
         expect(
           () => IdHandlerServiceFactory.createWithRange(start: 11, max: 10),
-          throwsArgumentError,
+          throwsA(isA<ErmesValidationException>()),
         );
       });
 
       test('should accept start exactly equal to max', () {
-        final service =
-            IdHandlerServiceFactory.createWithRange(start: 10, max: 10);
+        final service = IdHandlerServiceFactory.createWithRange(
+          start: 10,
+          max: 10,
+        );
         expect(service.getNewId(), equals(10));
         expect(service.getNewId, throwsA(isA<ErmesValidationException>()));
       });

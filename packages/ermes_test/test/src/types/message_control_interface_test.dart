@@ -45,10 +45,8 @@ void main() {
 
     test('ErmesMessageControlService.getLastReceivedId() works', () {
       final repo = ErmesMessageControlRepository();
-      final opts = ErmesMessageControlServiceOpts();
-      final service =
-          ErmesMessageControlService.createWithRepository(repo, opts)
-            ..idArrived(10);
+      final service = ErmesMessageControlService(repo)
+        ..idArrived(10);
       final lastId = service.getLastReceivedId();
 
       expect(lastId, isNull);

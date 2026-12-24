@@ -5,19 +5,8 @@ import 'package:ermes_message_control/ermes_message_control.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
+import '../../../helpers/recording_send_repo.dart';
 import '../../../helpers/test_helpers.dart';
-
-/// Send repo that records the service messages it is asked to send.
-class _RecordingSendRepo extends ErmesSendRepo {
-  _RecordingSendRepo(super._repository, super._idHandler);
-
-  final List<MessageType> sent = [];
-
-  @override
-  Future<void> sendMessageType(List<MessageType> array) async {
-    sent.addAll(array);
-  }
-}
 
 /// Minimal host of [ErmesServiceSenders] over real collaborators.
 class _Sender with ErmesServiceSenders {
@@ -33,7 +22,7 @@ class _Sender with ErmesServiceSenders {
   IErmesMessageControlService? get ermesMessageControlService => null;
 }
 
-ServiceMessageAcknowledge _lastAck(_RecordingSendRepo repo) {
+ServiceMessageAcknowledge _lastAck(RecordingSendRepo repo) {
   final service = repo.sent.last.asService();
   if (service is! ServiceMessageAcknowledge) {
     throw StateError('last sent message is not an acknowledge');
@@ -46,14 +35,14 @@ void testErmesServiceAckHighestSent() {
   group('ackCurrentId is the highest sent id', () {
     late TestErmesRepository repository;
     late IIdHandlerService idHandler;
-    late _RecordingSendRepo sendRepo;
+    late RecordingSendRepo sendRepo;
 
     setUpAll(registerErmesStorageHandlers);
 
     setUp(() async {
       repository = await TestErmesRepository.create(open: true);
       idHandler = IdHandlerServiceFactory.createDefault();
-      sendRepo = _RecordingSendRepo(repository, idHandler);
+      sendRepo = RecordingSendRepo(repository, idHandler);
     });
 
     tearDown(() => repository.cleanUp());

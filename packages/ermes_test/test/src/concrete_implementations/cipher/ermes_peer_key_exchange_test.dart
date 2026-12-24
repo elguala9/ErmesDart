@@ -22,10 +22,8 @@ void testErmesPeerKeyExchange() {
 
     setUp(() async {
       // Each peer generates its own key pair
-      peer1KeyExchange = await ECDHKeyExchangeService.generateNew()
-          as ECDHKeyExchangeService;
-      peer2KeyExchange = await ECDHKeyExchangeService.generateNew()
-          as ECDHKeyExchangeService;
+      peer1KeyExchange = await ECDHKeyExchangeService.generateNewService();
+      peer2KeyExchange = await ECDHKeyExchangeService.generateNewService();
 
       // Create peer ciphers for managing encryption/decryption
       peer1Cipher = createErmesPeerCipher();
@@ -49,9 +47,9 @@ void testErmesPeerKeyExchange() {
 
       // Create key exchange handlers
       peer1KeyExchangeHandler =
-          ErmesPeerKeyExchange.fromPeerCipher(peer1Cipher);
+          ErmesPeerKeyExchange(peer1Cipher);
       peer2KeyExchangeHandler =
-          ErmesPeerKeyExchange.fromPeerCipher(peer2Cipher);
+          ErmesPeerKeyExchange(peer2Cipher);
     });
 
     group('Symmetric Cipher Exchange', () {
@@ -220,8 +218,7 @@ void testErmesPeerKeyExchange() {
         () async {
           // Create a third peer with different key agreement
           final peer3KeyExchange =
-              await ECDHKeyExchangeService.generateNew()
-                  as ECDHKeyExchangeService;
+              await ECDHKeyExchangeService.generateNewService();
           final peer3Cipher = createErmesPeerCipher();
 
           // Create cipher that peer3 can decrypt (but NOT the one from
@@ -231,7 +228,7 @@ void testErmesPeerKeyExchange() {
           peer3Cipher.addDecryptCipher(peer3ToP1);
 
           // Create handler for peer3
-          final peer3Handler = ErmesPeerKeyExchange.fromPeerCipher(peer3Cipher);
+          final peer3Handler = ErmesPeerKeyExchange(peer3Cipher);
 
           // Prepare cipher from peer1 (encrypted with peer1->peer2
           // asymmetric cipher)
@@ -318,8 +315,7 @@ void testErmesPeerKeyExchange() {
           // decrypt ciphers. This ensures peer1 can encrypt but cannot
           // decrypt their own encrypted data
           final peer3KeyExchange =
-              await ECDHKeyExchangeService.generateNew()
-                  as ECDHKeyExchangeService;
+              await ECDHKeyExchangeService.generateNewService();
           final peer3ToP1Cipher = peer3KeyExchange
               .generateISymmetric(peer1KeyExchange.serialize());
 
@@ -335,7 +331,7 @@ void testErmesPeerKeyExchange() {
             ..addEncryptCipher(peer3ToP1Cipher);
 
           final peer3KeyExchangeHandler =
-              ErmesPeerKeyExchange.fromPeerCipher(peer3Cipher);
+              ErmesPeerKeyExchange(peer3Cipher);
           final encrypted = peer3KeyExchangeHandler
               .prepareEncryptedSymmetricKey(cipher);
 

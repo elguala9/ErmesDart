@@ -107,22 +107,14 @@ void testErmesServiceKeyHandler() {
         expect(ErmesPeerCipherHandler().get(peerId), isNotNull);
       });
 
-      test(
-          'BUG: an odd-length hex key throws RangeError instead of being '
-          'swallowed, because handleNewKeyMessage only catches on Exception '
-          'and _hexStringToBytes throws RangeError (an Error, not an '
-          'Exception) for a substring past the end of an odd-length string. '
-          'Not fixed here, only documented.', () {
+      test('swallows an odd-length hex key as a validation error', () {
         final message = buildNewKeyMessage(
           newId: 4,
           algorithm: SymmetricAlgorithm.aes,
-          key: 'abc', // odd-length hex is not parseable byte-by-byte
+          key: 'abc', // odd-length hex is rejected by the shared hexToBytes
         );
 
-        expect(
-          () => handleNewKeyMessage(message, peerId),
-          throwsA(isA<RangeError>()),
-        );
+        expect(() => handleNewKeyMessage(message, peerId), returnsNormally);
       });
 
       test('logs and swallows a non-hex key without throwing', () {

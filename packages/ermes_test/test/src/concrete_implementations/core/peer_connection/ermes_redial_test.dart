@@ -6,71 +6,12 @@ import 'package:ermes_core/ermes_core.dart';
 import 'package:ermes_core_init/ermes_core_init.dart';
 import 'package:ermes_signaling/ermes_signaling.dart';
 import 'package:iermes/iermes.dart';
-import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
+import '../../../helpers/in_memory_signaling.dart';
 import '../../../helpers/test_helpers.dart';
 import '../../../helpers/test_key_pairs.dart';
-
-/// In-memory Nostr signaling sharing signals via a common [Map].
-class _MemSig extends INostrSignaling {
-  _MemSig(this._accountId, this._store);
-  final String _accountId;
-  final Map<String, List<int>> _store;
-
-  @override
-  bool isConnected() => true;
-  @override
-  Future<void> connect() async {}
-  @override
-  Future<void> disconnect() async {}
-  @override
-  Future<void> destroy() async {}
-  @override
-  Future<String> publish(List<int> data, {NostrUserId? recipient}) async {
-    _store[_accountId] = data;
-    return 'eid';
-  }
-
-  @override
-  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
-      NostrEventPayload(id: id, data: _store[id] ?? []);
-  @override
-  Future<String> subscribe(NostrUserId id, covariant IEventCallback onEvent,
-          {int? since}) async =>
-      'sid';
-  @override
-  Future<void> unsubscribe(NostrUserId id) async {}
-}
-
-/// Signaling handler that returns the local loopback port without STUN.
-class _FastSigHandler extends ErmesSignalingHandler {
-  _FastSigHandler(super.handler, super.shspSocket, super.bookService, int port)
-      : _localPort = port,
-        super.create(overridePort: port);
-
-  final int _localPort;
-
-  @override
-  Future<ISignalErmes> createSignal([
-    IdAccountType? remotePeerId,
-    String? localPublicKey,
-    String? localIdSignaling,
-  ]) async {
-    final ts = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
-    return SignalErmes(
-      idSignaling: localIdSignaling ?? 'test-peer',
-      ipv4Port: _localPort.toString(),
-      ipv4: '127.0.0.1',
-      ipv6Port: '',
-      ipv6: '',
-      publicKey: localPublicKey ?? '',
-      epochTimestampStartConversation: ts,
-      epochTimestampExpireConversation: ts + 600,
-    );
-  }
-}
 
 /// Serves [target]'s signal as a stale dead-port one on the first read, then
 /// delegates to the real (fresher) signal — mimicking a relay still holding a
@@ -140,14 +81,14 @@ void testOrcErmesRedial() {
       // stun_shsp 0.4.0 deleted StunShspHandlerSingleton; build one handler on
       // its own socket, shared by both peers exactly as the singleton was.
       final stun = await createTestStunShspHandler();
-      final handlerA = _FastSigHandler(stun, shspA, bookA, rawA.port);
-      final handlerB = _FastSigHandler(stun, shspB, bookB, rawB.port);
+      final handlerA = LocalhostSignalingHandler(stun, shspA, bookA, rawA.port);
+      final handlerB = LocalhostSignalingHandler(stun, shspB, bookB, rawB.port);
 
       final store = <String, List<int>>{};
       final staleTs =
           (DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000) - 100;
       final serverA = _StaleThenFreshServer(
-        nostrSignaling: _MemSig(peerAId, store),
+        nostrSignaling: InMemoryNostrSignaling(peerAId, store),
         keyPair: testKeyPairOf(peerAId),
         target: peerBId,
         staleSignal: SignalErmes(
@@ -162,7 +103,7 @@ void testOrcErmesRedial() {
         ),
       );
       final serverB = ErmesSignalingServer(
-        nostrSignaling: _MemSig(peerBId, store),
+        nostrSignaling: InMemoryNostrSignaling(peerBId, store),
         keyPair: testKeyPairOf(peerBId),
       );
 
@@ -247,15 +188,15 @@ void testOrcErmesSelfDial() {
       // stun_shsp 0.4.0 deleted StunShspHandlerSingleton; build one handler on
       // its own socket, shared by both peers exactly as the singleton was.
       final stun = await createTestStunShspHandler();
-      final handlerA = _FastSigHandler(stun, shspA, bookA, rawA.port);
-      final handlerB = _FastSigHandler(stun, shspB, bookB, rawB.port);
+      final handlerA = LocalhostSignalingHandler(stun, shspA, bookA, rawA.port);
+      final handlerB = LocalhostSignalingHandler(stun, shspB, bookB, rawB.port);
 
       final store = <String, List<int>>{};
       final freshTs = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
       // The relay hands peer A back ITS OWN endpoint (127.0.0.1:rawA.port) as
       // if it were peer B's — a fresh, non-expired copy of our own signal.
       final serverA = _StaleThenFreshServer(
-        nostrSignaling: _MemSig(peerAId, store),
+        nostrSignaling: InMemoryNostrSignaling(peerAId, store),
         keyPair: testKeyPairOf(peerAId),
         target: peerBId,
         staleSignal: SignalErmes(
@@ -270,7 +211,7 @@ void testOrcErmesSelfDial() {
         ),
       );
       final serverB = ErmesSignalingServer(
-        nostrSignaling: _MemSig(peerBId, store),
+        nostrSignaling: InMemoryNostrSignaling(peerBId, store),
         keyPair: testKeyPairOf(peerBId),
       );
 
@@ -363,8 +304,8 @@ void testOrcErmesStaleSignal() {
       // stun_shsp 0.4.0 deleted StunShspHandlerSingleton; build one handler on
       // its own socket, shared by both peers exactly as the singleton was.
       final stun = await createTestStunShspHandler();
-      final handlerA = _FastSigHandler(stun, shspA, bookA, rawA.port);
-      final handlerB = _FastSigHandler(stun, shspB, bookB, rawB.port);
+      final handlerA = LocalhostSignalingHandler(stun, shspA, bookA, rawA.port);
+      final handlerB = LocalhostSignalingHandler(stun, shspB, bookB, rawB.port);
 
       final store = <String, List<int>>{};
       // Age = 200s with a 60s opening period -> older than 2 periods -> stale,
@@ -373,7 +314,7 @@ void testOrcErmesStaleSignal() {
       final staleTs =
           (DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000) - 200;
       final serverA = _StaleThenFreshServer(
-        nostrSignaling: _MemSig(peerAId, store),
+        nostrSignaling: InMemoryNostrSignaling(peerAId, store),
         keyPair: testKeyPairOf(peerAId),
         target: peerBId,
         staleSignal: SignalErmes(
@@ -388,7 +329,7 @@ void testOrcErmesStaleSignal() {
         ),
       );
       final serverB = ErmesSignalingServer(
-        nostrSignaling: _MemSig(peerBId, store),
+        nostrSignaling: InMemoryNostrSignaling(peerBId, store),
         keyPair: testKeyPairOf(peerBId),
       );
 

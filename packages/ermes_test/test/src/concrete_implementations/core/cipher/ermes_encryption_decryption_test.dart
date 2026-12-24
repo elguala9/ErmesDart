@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cryptdart/cryptdart.dart';
@@ -10,6 +9,7 @@ import 'package:ermes_id_handler/ermes_id_handler.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
+import '../../../helpers/json_object.dart';
 import '../../../helpers/test_helpers.dart';
 
 /// Tests for encryption/decryption in ErmesReadRepo and ErmesSendRepo
@@ -200,8 +200,7 @@ void testEncryptionDecryption() {
         final messageRoot = MessageRoot(
           messageSerialized: Uint8List(0),
           messageJson:
-              jsonDecode(utf8.decode(serializedInternal))
-                  as Map<String, dynamic>,
+              decodeJsonObject(serializedInternal),
           integrityCheckValue: calculateHashSync(serializedInternal),
         );
 
@@ -238,8 +237,7 @@ void testEncryptionDecryption() {
         final messageRoot = MessageRoot(
           messageSerialized: Uint8List(0),
           messageJson:
-              jsonDecode(utf8.decode(serializedInternal))
-                  as Map<String, dynamic>,
+              decodeJsonObject(serializedInternal),
           integrityCheckValue: calculateHashSync(serializedInternal),
         );
 

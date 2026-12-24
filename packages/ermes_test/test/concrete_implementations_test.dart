@@ -5,6 +5,7 @@ import 'src/concrete_implementations/cipher/ecdh_secure_key_pair_test.dart';
 import 'src/concrete_implementations/cipher/ermes_cipher_exceptions_test.dart';
 import 'src/concrete_implementations/cipher/ermes_kdf_test.dart';
 import 'src/concrete_implementations/cipher/ermes_peer_cipher_impl_test.dart';
+import 'src/concrete_implementations/cipher/secure_random_bytes_test.dart';
 import 'src/concrete_implementations/cipher/shared_secret_rekey_test.dart';
 import 'src/concrete_implementations/cipher/two_peer_cipher_exchange_test.dart';
 import 'src/concrete_implementations/core/cipher/ermes_datagram_size_test.dart';
@@ -33,6 +34,7 @@ import 'src/concrete_implementations/core/peer_connection/ermes_peer_rotation_co
 import 'src/concrete_implementations/core/peer_connection/ermes_peer_test.dart';
 import 'src/concrete_implementations/core/peer_connection/ermes_redial_test.dart';
 import 'src/concrete_implementations/core/peer_connection/fresh_socket_stun_test.dart';
+import 'src/concrete_implementations/core/peer_connection/stun_binding_wire_test.dart';
 import 'src/concrete_implementations/core/protocol_parameters_test.dart';
 import 'src/concrete_implementations/core/pubkey/ermes_pubkey_rotation_test.dart';
 import 'src/concrete_implementations/core/pubkey/orc_republished_key_watcher_test.dart';
@@ -52,7 +54,7 @@ import 'src/concrete_implementations/core/service/version/ermes_version_negotiat
 import 'src/concrete_implementations/core/service/version/ermes_version_negotiation_unit_test.dart';
 import 'src/concrete_implementations/core/signaling/book/ermes_book_impl_test.dart';
 import 'src/concrete_implementations/core/signaling/book/ermes_book_service_gap.dart';
-import 'src/concrete_implementations/core/signaling/handler/ermes_handshake.dart';
+import 'src/concrete_implementations/core/signaling/handler/ermes_handshake_test.dart';
 import 'src/concrete_implementations/core/signaling/handler/ermes_signal_republisher_test.dart';
 import 'src/concrete_implementations/core/signaling/handler/ermes_signaling_factory.dart';
 import 'src/concrete_implementations/core/signaling/handler/ermes_signaling_handler_test.dart';
@@ -93,6 +95,7 @@ Future<void> main() async {
   testErmesProtocolParameters();
   testDirectionalKeys();
   testEcdhSecureKeyPair();
+  testSecureRandomBytes();
   testErmesBookRepositoryImplementation();
   testErmesDeduplication();
   testEncryptionDecryption();
@@ -189,6 +192,7 @@ Future<void> main() async {
   testErmesSignalingServerCacheFallback();
   testErmesSignalingServerSubscriptions();
   testFreshSocketStun();
+  testStunBindingWire();
 
   // Core extended tests (ErmesFactory, ShspSocket, OrcErmesAdvancedFactory)
   testErmesCoreExtended();

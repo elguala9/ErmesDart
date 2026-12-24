@@ -19,10 +19,8 @@ void runCipherExchangeTests() {
     group('Two-Peer Key Exchange and Communication', () {
       test('two peers exchange keys and communicate securely', () async {
         // Setup: Create two peers with key exchanges
-        final peer1KeyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final peer2KeyExchange = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer1KeyExchange = await ECDHKeyExchangeService.generateNewService();
+        final peer2KeyExchange = await ECDHKeyExchangeService.generateNewService();
 
         // Peer1 generates cipher from Peer2's public key
         final peer2Serialized = peer2KeyExchange.serialize();
@@ -52,10 +50,8 @@ void runCipherExchangeTests() {
       });
 
       test('shared secret is identical for both peers', () async {
-        final peer1 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final peer2 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer1 = await ECDHKeyExchangeService.generateNewService();
+        final peer2 = await ECDHKeyExchangeService.generateNewService();
 
         final secret1 = peer1.generateSharedSecret(peer2.publicKey);
         final secret2 = peer2.generateSharedSecret(peer1.publicKey);
@@ -65,10 +61,8 @@ void runCipherExchangeTests() {
 
       test('peer can serialize and send key to establish secure channel',
           () async {
-        final peer1 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final peer2 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer1 = await ECDHKeyExchangeService.generateNewService();
+        final peer2 = await ECDHKeyExchangeService.generateNewService();
 
         // Peer1 sends serialized key to peer2
         final peer1KeyString = peer1.serialize();
@@ -102,10 +96,8 @@ void runCipherExchangeTests() {
         ];
 
         for (final alg in algorithms) {
-          final peer1 = await ECDHKeyExchangeService.generateNew(alg)
-              as ECDHKeyExchangeService;
-          final peer2 = await ECDHKeyExchangeService.generateNew(alg)
-              as ECDHKeyExchangeService;
+          final peer1 = await ECDHKeyExchangeService.generateNewService(alg);
+          final peer2 = await ECDHKeyExchangeService.generateNewService(alg);
 
           final p1Cipher = createErmesPeerCipher()
             ..addEncryptCipher(peer1.generateISymmetric(peer2.serialize()))
@@ -135,13 +127,11 @@ void runCipherExchangeTests() {
     group('Forward Secrecy Scenarios', () {
       test('old serialized keys can be restored and still work', () async {
         // Peer1 generates key and serializes it (as if sending)
-        final originalPeer1 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final originalPeer1 = await ECDHKeyExchangeService.generateNewService();
         final peer1Serialized = originalPeer1.serialize();
 
         // Peer2 generates and saves its key
-        final originalPeer2 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final originalPeer2 = await ECDHKeyExchangeService.generateNewService();
         final peer2Serialized = originalPeer2.serialize();
 
         // Later, both restore from serialization
@@ -174,8 +164,7 @@ void runCipherExchangeTests() {
     group('Stress Tests', () {
       test('can handle many serialization/deserialization cycles',
           () async {
-        final original = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final original = await ECDHKeyExchangeService.generateNewService();
 
         var current = original;
         for (var i = 0; i < 10; i++) {
@@ -189,10 +178,8 @@ void runCipherExchangeTests() {
 
       test('can encrypt and decrypt many messages sequentially',
           () async {
-        final peer1 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final peer2 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer1 = await ECDHKeyExchangeService.generateNewService();
+        final peer2 = await ECDHKeyExchangeService.generateNewService();
 
         final p1Cipher = createErmesPeerCipher()
           ..addEncryptCipher(peer1.generateISymmetric(peer2.serialize()))
@@ -217,10 +204,8 @@ void runCipherExchangeTests() {
 
     group('Error Handling', () {
       test('wrong keyId throws CipherException', () async {
-        final peer1 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final peer2 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer1 = await ECDHKeyExchangeService.generateNewService();
+        final peer2 = await ECDHKeyExchangeService.generateNewService();
 
         final p1Cipher = createErmesPeerCipher()
           ..addDecryptCipher(
@@ -251,10 +236,8 @@ void runCipherExchangeTests() {
       });
 
       test('can recover from encryption failure by adding cipher', () async {
-        final peer1 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
-        final peer2 = await ECDHKeyExchangeService.generateNew()
-            as ECDHKeyExchangeService;
+        final peer1 = await ECDHKeyExchangeService.generateNewService();
+        final peer2 = await ECDHKeyExchangeService.generateNewService();
 
         final p1Cipher = createErmesPeerCipher();
 

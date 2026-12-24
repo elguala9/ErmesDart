@@ -1,6 +1,5 @@
 // ignore_for_file: lines_longer_than_80_chars
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:ermes_core/ermes_core.dart';
@@ -8,7 +7,9 @@ import 'package:ermes_core_init/ermes_core_init.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
+import '../../../helpers/json_object.dart';
 import '../../../helpers/test_helpers.dart';
+import '../../../helpers/wait_until.dart';
 
 const _v4 = ErmesConnectionContext.ipv4;
 const _v6 = ErmesConnectionContext.ipv6;
@@ -103,7 +104,10 @@ void _testReconnectMidTransfer() {
       });
       expect(s2.ermesReadRepo.hasPendingGroup('grp'), isTrue);
       _receive(r2, _chunk(2, 2));
-      await _settle();
+      await waitUntil(
+        () => arrived.isNotEmpty,
+        description: 'the gap-filled group is reassembled',
+      );
       expect(arrived, hasLength(1));
       expect(arrived.single, equals(Uint8List.fromList([0, 1, 2])));
       expect(await again.messageControl.idsToRequest(), isEmpty);
@@ -116,7 +120,11 @@ void _testReconnectMidTransfer() {
   });
 }
 
-Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 50));
+/// Bounded wait for in-flight frames when there is no observable condition
+/// to poll (the assertion that follows is a negative or count-only check).
+const Duration _settleWindow = Duration(milliseconds: 50);
+
+Future<void> _settle() => Future<void>.delayed(_settleWindow);
 
 MessageType _chunk(int id, int index) => MessageType.chunk(ChunkMessage(
     data: Uint8List.fromList([index]), index: index, roof: 3, id: id, refId: 'grp'));
@@ -126,7 +134,7 @@ void _receive(TestErmesRepository repo, MessageType message) {
   final serialized = objectToUint8Array(internal);
   final root = MessageRoot(
     messageSerialized: Uint8List(0),
-    messageJson: jsonDecode(utf8.decode(serialized)) as Map<String, dynamic>,
+    messageJson: decodeJsonObject(serialized),
     integrityCheckValue: calculateHashSync(serialized),
   );
   repo.simulateDataReceived(objectToUint8Array(root));

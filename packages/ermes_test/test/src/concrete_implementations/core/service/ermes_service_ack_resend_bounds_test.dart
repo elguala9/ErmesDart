@@ -7,26 +7,8 @@ import 'package:ermes_storage/ermes_storage.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
+import '../../../helpers/recording_send_repo.dart';
 import '../../../helpers/test_helpers.dart';
-
-/// Send repo recording what it is asked to send or resend.
-class _RecordingSendRepo extends ErmesSendRepo {
-  _RecordingSendRepo(super._repository, super._idHandler);
-
-  final List<MessageType> sent = [];
-  final List<IdType> resent = [];
-
-  @override
-  Future<void> sendMessageType(List<MessageType> array) async {
-    sent.addAll(array);
-  }
-
-  @override
-  Future<bool> sendAgain(IdType id) async {
-    resent.add(id);
-    return true;
-  }
-}
 
 /// Bounds of the acknowledge-driven resend and of array requests, and the
 /// persistent fallback of the retransmission mapping.
@@ -34,7 +16,7 @@ void testErmesServiceAckResendBounds() {
   group('acknowledge resend bounds', () {
     late TestErmesRepository repository;
     late IIdHandlerService idHandler;
-    late _RecordingSendRepo sendRepo;
+    late RecordingSendRepo sendRepo;
     late MissingMessagesController controller;
 
     setUpAll(registerErmesStorageHandlers);
@@ -42,7 +24,7 @@ void testErmesServiceAckResendBounds() {
     setUp(() async {
       repository = await TestErmesRepository.create(open: true);
       idHandler = IdHandlerServiceFactory.createDefault();
-      sendRepo = _RecordingSendRepo(repository, idHandler);
+      sendRepo = RecordingSendRepo(repository, idHandler);
       controller = MissingMessagesController(
         controlService: null,
         sendRepo: sendRepo,

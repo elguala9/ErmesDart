@@ -163,7 +163,10 @@ void testErmesPeerCipherImplementation() {
     });
 
     test('DecryptKeyRing rejects a capacity below 1', () {
-      expect(() => DecryptKeyRing(capacity: 0), throwsArgumentError);
+      expect(
+        () => DecryptKeyRing(capacity: 0),
+        throwsA(isA<CipherException>()),
+      );
     });
 
     test('clearOldDecryptCipher keeps a fresh decryption cipher', () {

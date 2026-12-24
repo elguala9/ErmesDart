@@ -128,14 +128,3 @@ Uint8List withEnvelopeVersion(Uint8List frame, String v) {
   json['v'] = v;
   return Uint8List.fromList(utf8.encode(jsonEncode(json)));
 }
-
-/// Polls [condition] until true or [timeout] elapses.
-Future<void> waitFor(
-  bool Function() condition, {
-  Duration timeout = const Duration(seconds: 3),
-}) async {
-  final end = DateTime.now().add(timeout);
-  while (!condition() && DateTime.now().isBefore(end)) {
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-}

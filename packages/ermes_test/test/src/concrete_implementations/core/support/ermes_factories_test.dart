@@ -10,6 +10,7 @@ import 'package:test/test.dart';
 
 import '../../../helpers/test_helpers.dart';
 import '../../../helpers/test_signaling_helper.dart';
+import '../../../helpers/typed_as.dart';
 
 void testErmesFactories() {
   group('Ermes Factories', () {
@@ -147,7 +148,7 @@ void testErmesFactories() {
           );
 
       void setupPeer(IErmesBookService<Object> bs, IdAccountType id) {
-        (bs as ErmesBookServiceBase).setAccount(AccountInfo<BookData>(
+        typedAs<ErmesBookServiceBase>(bs).setAccount(AccountInfo<BookData>(
           account: id,
           peerInfo: peerInfo(id),
         ));
@@ -253,8 +254,9 @@ void testErmesFactories() {
           }
         });
 
-        test('maxByte one over the default max (1025) throws ArgumentError',
-            () async {
+        test(
+            'maxByte one over the default max (1025) throws '
+            'ErmesValidationException', () async {
           final repository =
               await TestErmesRepository.create(peerId: 'test-peer');
           try {
@@ -263,7 +265,7 @@ void testErmesFactories() {
                 100, 1025, repository, IdHandlerServiceFactory.createDefault(),
                 null, null, null, null,
               ),
-              throwsA(isA<ArgumentError>()),
+              throwsA(isA<ErmesValidationException>()),
             );
           } finally {
             repository.cleanUp();
@@ -287,15 +289,13 @@ void testErmesFactories() {
       });
 
       group('ErmesSendRepoFactory boundary', () {
-        test('maxByte one under the throw threshold (1199) succeeds',
-            () async {
+        test('default max (1024) succeeds', () async {
           final repository =
               await TestErmesRepository.create(peerId: 'test-peer');
           try {
             final sendRepo = ErmesSendRepoFactory.create(
               repository: repository,
               idHandler: IdHandlerServiceFactory.createDefault(),
-              maxByte: 1199,
             );
             expect(sendRepo, isA<ErmesSendRepo>());
           } finally {
@@ -304,10 +304,8 @@ void testErmesFactories() {
         });
 
         test(
-            'BUG: maxByte of 1200 throws ArgumentError even though the '
-            'message claims the limit is 1299 — ErmesSendRepo enforces '
-            '"maxByte >= 1200" while its own error text says "cannot be '
-            'more than 1299". Not fixed here, only documented.', () async {
+            'maxByte of 1200 throws ErmesValidationException naming the '
+            'single 1024 limit', () async {
           final repository =
               await TestErmesRepository.create(peerId: 'test-peer');
           try {
@@ -317,7 +315,13 @@ void testErmesFactories() {
                 idHandler: IdHandlerServiceFactory.createDefault(),
                 maxByte: 1200,
               ),
-              throwsA(isA<ArgumentError>()),
+              throwsA(
+                isA<ErmesValidationException>().having(
+                  (e) => e.message,
+                  'message',
+                  contains('$defaultMaxSize'),
+                ),
+              ),
             );
           } finally {
             repository.cleanUp();

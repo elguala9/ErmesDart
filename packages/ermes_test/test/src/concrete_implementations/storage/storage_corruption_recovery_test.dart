@@ -5,37 +5,12 @@ import 'package:ermes_storage/ermes_storage.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 import 'package:work_db/work_db.dart';
+import '../../helpers/storage_test_message.dart';
+import '../../helpers/typed_as.dart';
 
 // ---------------------------------------------------------------------------
 // Real, minimal StorageType used by the corruption / recovery tests.
 // ---------------------------------------------------------------------------
-
-class _Record implements StorageType {
-  const _Record({required this.id, required this.content});
-
-  factory _Record.fromJson(Map<String, dynamic> json) => _Record(
-        id: json['id'] as int,
-        content: json['content'] as String,
-      );
-
-  @override
-  final int id;
-  final String content;
-
-  @override
-  Map<String, dynamic> get json => {'id': id, 'content': content};
-
-  @override
-  Map<String, dynamic> toJson({bool includePrivate = false}) => json;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is _Record && id == other.id && content == other.content;
-
-  @override
-  int get hashCode => Object.hash(id, content);
-}
 
 Uint8List _key256(int seed) =>
     Uint8List.fromList(List<int>.generate(32, (i) => (seed + i) & 0xff));
@@ -63,7 +38,7 @@ void testStorageCorruptionRecovery() {
 
       test('throws on truncated ciphertext', () {
         final good = service.encrypt({'id': 1, 'content': 'intact'});
-        final encoded = good[_dataField] as String;
+        final encoded = typedAs<String>(good[_dataField]);
         final bytes = base64Decode(encoded);
         // Drop the trailing block so PKCS7 padding / block size is invalid.
         final truncated = bytes.sublist(0, bytes.length - 8);
@@ -107,7 +82,7 @@ void testStorageCorruptionRecovery() {
       test('fromJson factory throws on a malformed record map', () {
         // The stored map is missing the required typed fields.
         final malformed = <String, dynamic>{'unexpected': 'shape'};
-        expect(() => _Record.fromJson(malformed), throwsA(isA<Object>()));
+        expect(() => StorageTestMessage.fromJson(malformed), throwsA(isA<Object>()));
       });
 
       test('MessageType.fromJson throws on an unknown message type', () {
@@ -117,7 +92,7 @@ void testStorageCorruptionRecovery() {
         };
         expect(
           () => MessageType.fromJson(malformed),
-          throwsA(isA<ArgumentError>()),
+          throwsA(isA<ErmesSerializationException>()),
         );
       });
     });
@@ -135,10 +110,10 @@ void testStorageCorruptionRecovery() {
 
       test('retrieving a corrupted encrypted record throws', () async {
         final key = _key256(2);
-        final repo = ErmesStorageRepository<_Record>(
+        final repo = ErmesStorageRepository<StorageTestMessage>(
           db,
           collection,
-          _Record.fromJson,
+          StorageTestMessage.fromJson,
           AesStorageEncryptionService(key),
         );
 
@@ -160,10 +135,10 @@ void testStorageCorruptionRecovery() {
       test('a valid record stored alongside a corrupted one is still '
           'recoverable', () async {
         final key = _key256(3);
-        final repo = ErmesStorageRepository<_Record>(
+        final repo = ErmesStorageRepository<StorageTestMessage>(
           db,
           collection,
-          _Record.fromJson,
+          StorageTestMessage.fromJson,
           AesStorageEncryptionService(key),
         );
 
@@ -177,7 +152,7 @@ void testStorageCorruptionRecovery() {
         );
 
         // Store a genuine record at id 2 through the repository.
-        await repo.store(const _Record(id: 2, content: 'healthy'));
+        await repo.store(const StorageTestMessage(id: 2, content: 'healthy'));
 
         // The corrupted one fails, the healthy one succeeds.
         await expectLater(repo.retrieve(1), throwsA(isA<Object>()));
@@ -186,13 +161,13 @@ void testStorageCorruptionRecovery() {
 
       test('retrieving a record with a malformed plaintext map throws on '
           'deserialization', () async {
-        final repo = ErmesStorageRepository<_Record>(
+        final repo = ErmesStorageRepository<StorageTestMessage>(
           db,
           collection,
-          _Record.fromJson,
+          StorageTestMessage.fromJson,
         );
 
-        // Stored without encryption but with the wrong shape for _Record.
+        // Stored without encryption but with the wrong shape for StorageTestMessage.
         await db.createOrUpdate(
           ItemWithId(
             id: '5',
@@ -206,10 +181,10 @@ void testStorageCorruptionRecovery() {
 
       test('repository keeps working for new writes after a failed read',
           () async {
-        final repo = ErmesStorageRepository<_Record>(
+        final repo = ErmesStorageRepository<StorageTestMessage>(
           db,
           collection,
-          _Record.fromJson,
+          StorageTestMessage.fromJson,
         );
 
         await db.createOrUpdate(
@@ -223,7 +198,7 @@ void testStorageCorruptionRecovery() {
         await expectLater(repo.retrieve(9), throwsA(isA<Object>()));
 
         // New writes and reads continue to work normally.
-        await repo.store(const _Record(id: 10, content: 'after-failure'));
+        await repo.store(const StorageTestMessage(id: 10, content: 'after-failure'));
         expect((await repo.retrieve(10))?.content, equals('after-failure'));
       });
     });

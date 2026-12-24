@@ -25,26 +25,26 @@ void testSignalErmesIdSignaling() {
     test('parse of a legacy 9-field signal throws', () {
       expect(
         () => SignalErmes.fromString('pk|||1.2.3.4|4000|100|10|700|60'),
-        throwsA(isA<ArgumentError>()),
+        throwsA(isA<SignalingException>()),
       );
     });
 
     test('parse of a legacy 8-field signal throws', () {
       expect(
         () => SignalErmes.fromString('pk|||1.2.3.4|4000|100|10|700'),
-        throwsA(isA<ArgumentError>()),
+        throwsA(isA<SignalingException>()),
       );
     });
 
     test('parse of a signal with empty id throws', () {
       expect(
         () => SignalErmes.fromString('pk|||1.2.3.4|4000|100|10|700|60|'),
-        throwsA(isA<ArgumentError>()),
+        throwsA(isA<SignalingException>()),
       );
     });
 
     test('id containing the field separator is rejected', () {
-      expect(() => _signal('a|b'), throwsA(isA<ArgumentError>()));
+      expect(() => _signal('a|b'), throwsA(isA<SignalingException>()));
     });
   });
 }

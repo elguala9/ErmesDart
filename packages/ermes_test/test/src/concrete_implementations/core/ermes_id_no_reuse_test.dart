@@ -36,7 +36,7 @@ void testErmesIdNoReuse() {
 
     test('setCounter outside the range is rejected', () {
       final ids = IdHandlerServiceFactory.createWithRange(start: 0, max: 3);
-      expect(() => ids.setCounter(4), throwsArgumentError);
+      expect(() => ids.setCounter(4), throwsA(isA<ErmesValidationException>()));
     });
   });
 }

@@ -1,44 +1,17 @@
 import 'package:ermes_storage/ermes_storage.dart';
-import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 import 'package:work_db/work_db.dart';
+import '../../helpers/storage_test_message.dart';
 
 // ---------------------------------------------------------------------------
 // Real, minimal StorageType used by the persistence tests.
 // ---------------------------------------------------------------------------
 
-class _PersistMsg implements StorageType {
-  const _PersistMsg({required this.id, required this.content});
-
-  factory _PersistMsg.fromJson(Map<String, dynamic> json) => _PersistMsg(
-        id: json['id'] as int,
-        content: json['content'] as String,
-      );
-
-  @override
-  final int id;
-  final String content;
-
-  @override
-  Map<String, dynamic> get json => {'id': id, 'content': content};
-
-  @override
-  Map<String, dynamic> toJson({bool includePrivate = false}) => json;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is _PersistMsg && id == other.id && content == other.content;
-
-  @override
-  int get hashCode => Object.hash(id, content);
-}
-
-ErmesStorageRepository<_PersistMsg> _repo(IWorkDb db, String collection) =>
-    ErmesStorageRepository<_PersistMsg>(
+ErmesStorageRepository<StorageTestMessage> _repo(IWorkDb db, String collection) =>
+    ErmesStorageRepository<StorageTestMessage>(
       db,
       collection,
-      _PersistMsg.fromJson,
+      StorageTestMessage.fromJson,
     );
 
 /// Verifies that data written through the storage layer survives and is
@@ -59,7 +32,7 @@ void testStoragePersistence() {
     group('read-back persistence', () {
       test('stored data is retrievable from the same repository', () async {
         final repo = _repo(db, collection);
-        await repo.store(const _PersistMsg(id: 1, content: 'alpha'));
+        await repo.store(const StorageTestMessage(id: 1, content: 'alpha'));
 
         final result = await repo.retrieve(1);
         expect(result, isNotNull);
@@ -70,8 +43,8 @@ void testStoragePersistence() {
       test('stored data is retrievable via a fresh repository instance over '
           'the same backing store', () async {
         final writer = _repo(db, collection);
-        await writer.store(const _PersistMsg(id: 2, content: 'beta'));
-        await writer.store(const _PersistMsg(id: 3, content: 'gamma'));
+        await writer.store(const StorageTestMessage(id: 2, content: 'beta'));
+        await writer.store(const StorageTestMessage(id: 3, content: 'gamma'));
 
         // A brand new repository pointed at the same db and collection.
         final reader = _repo(db, collection);
@@ -83,7 +56,7 @@ void testStoragePersistence() {
       test('all ids are listable after multiple stores', () async {
         final repo = _repo(db, collection);
         for (var i = 0; i < 5; i++) {
-          await repo.store(_PersistMsg(id: i, content: 'msg$i'));
+          await repo.store(StorageTestMessage(id: i, content: 'msg$i'));
         }
 
         final ids = await repo.listOfIds();
@@ -95,7 +68,7 @@ void testStoragePersistence() {
       test('listOfIds is visible from a fresh repository instance', () async {
         final writer = _repo(db, collection);
         for (var i = 10; i < 13; i++) {
-          await writer.store(_PersistMsg(id: i, content: 'm$i'));
+          await writer.store(StorageTestMessage(id: i, content: 'm$i'));
         }
 
         final reader = _repo(db, collection);
@@ -108,25 +81,25 @@ void testStoragePersistence() {
     group('overwrite persistence', () {
       test('overwriting an id keeps the latest value', () async {
         final repo = _repo(db, collection);
-        await repo.store(const _PersistMsg(id: 1, content: 'first'));
-        await repo.store(const _PersistMsg(id: 1, content: 'second'));
+        await repo.store(const StorageTestMessage(id: 1, content: 'first'));
+        await repo.store(const StorageTestMessage(id: 1, content: 'second'));
 
         expect((await repo.retrieve(1))?.content, equals('second'));
       });
 
       test('overwrite does not increase the element count', () async {
         final repo = _repo(db, collection);
-        await repo.store(const _PersistMsg(id: 1, content: 'a'));
-        await repo.store(const _PersistMsg(id: 1, content: 'b'));
-        await repo.store(const _PersistMsg(id: 1, content: 'c'));
+        await repo.store(const StorageTestMessage(id: 1, content: 'a'));
+        await repo.store(const StorageTestMessage(id: 1, content: 'b'));
+        await repo.store(const StorageTestMessage(id: 1, content: 'c'));
 
         expect(repo.numberOfElements(), equals(1));
       });
 
       test('overwrite is visible from a fresh repository instance', () async {
         final writer = _repo(db, collection);
-        await writer.store(const _PersistMsg(id: 7, content: 'old'));
-        await writer.store(const _PersistMsg(id: 7, content: 'new'));
+        await writer.store(const StorageTestMessage(id: 7, content: 'old'));
+        await writer.store(const StorageTestMessage(id: 7, content: 'new'));
 
         final reader = _repo(db, collection);
         expect((await reader.retrieve(7))?.content, equals('new'));
@@ -136,7 +109,7 @@ void testStoragePersistence() {
     group('deletion persistence', () {
       test('a deleted entry stays deleted', () async {
         final repo = _repo(db, collection);
-        await repo.store(const _PersistMsg(id: 4, content: 'doomed'));
+        await repo.store(const StorageTestMessage(id: 4, content: 'doomed'));
 
         expect(await repo.delete(4), isTrue);
         expect(await repo.retrieve(4), isNull);
@@ -144,8 +117,8 @@ void testStoragePersistence() {
 
       test('deletion is visible from a fresh repository instance', () async {
         final writer = _repo(db, collection);
-        await writer.store(const _PersistMsg(id: 8, content: 'x'));
-        await writer.store(const _PersistMsg(id: 9, content: 'y'));
+        await writer.store(const StorageTestMessage(id: 8, content: 'x'));
+        await writer.store(const StorageTestMessage(id: 9, content: 'y'));
         expect(await writer.delete(8), isTrue);
 
         final reader = _repo(db, collection);
@@ -156,7 +129,7 @@ void testStoragePersistence() {
       test('deleting an unknown id returns false and persists nothing',
           () async {
         final repo = _repo(db, collection);
-        await repo.store(const _PersistMsg(id: 1, content: 'keep'));
+        await repo.store(const StorageTestMessage(id: 1, content: 'keep'));
 
         expect(await repo.delete(999), isFalse);
         expect((await repo.retrieve(1))?.content, equals('keep'));
@@ -165,7 +138,7 @@ void testStoragePersistence() {
       test('clear removes everything and persists the empty state', () async {
         final writer = _repo(db, collection);
         for (var i = 0; i < 3; i++) {
-          await writer.store(_PersistMsg(id: i, content: 'msg$i'));
+          await writer.store(StorageTestMessage(id: i, content: 'msg$i'));
         }
         await writer.clear();
 
@@ -181,7 +154,7 @@ void testStoragePersistence() {
         final repoA = _repo(db, '${collection}_a');
         final repoB = _repo(db, '${collection}_b');
 
-        await repoA.store(const _PersistMsg(id: 1, content: 'only-in-a'));
+        await repoA.store(const StorageTestMessage(id: 1, content: 'only-in-a'));
 
         expect((await repoA.retrieve(1))?.content, equals('only-in-a'));
         expect(await repoB.retrieve(1), isNull);

@@ -140,12 +140,6 @@ void testInjectionStorage() {
         expect(i1, isNotNull);
         expect(identical(i1, handler.forPeer(peerId)), isTrue);
       });
-
-      test('get returns null for an unregistered connection ID', () {
-        final handler =
-            getErmesStorageAndCachingMessagesHandlerBaseMessageRoot(key: key1);
-        expect(handler.get('nonexistent-conn-id'), isNull);
-      });
     });
   });
 }

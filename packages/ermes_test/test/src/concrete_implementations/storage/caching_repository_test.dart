@@ -1,6 +1,7 @@
 import 'package:ermes_storage/ermes_storage.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
+import '../../helpers/typed_as.dart';
 
 /// Test data model implementing StorageType
 class TestCacheMessage implements StorageType {
@@ -12,9 +13,9 @@ class TestCacheMessage implements StorageType {
 
   factory TestCacheMessage.fromJson(Map<String, dynamic> json) =>
       TestCacheMessage(
-        id: json['id'] as int,
-        content: json['content'] as String,
-        priority: json['priority'] as int,
+        id: typedAs<int>(json['id']),
+        content: typedAs<String>(json['content']),
+        priority: typedAs<int>(json['priority']),
       );
 
   @override

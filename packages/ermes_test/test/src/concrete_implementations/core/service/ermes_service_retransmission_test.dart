@@ -12,6 +12,13 @@ import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/test_helpers.dart';
+import '../../../helpers/wait_until.dart';
+
+/// Bounded windows for negative assertions (the expected effect is absence).
+const Duration _resendQuietWindow = Duration(milliseconds: 100);
+const Duration _timerQuietWindow = Duration(milliseconds: 150);
+const Duration _timerGraceWindow = Duration(milliseconds: 200);
+const Duration _timerTickWindow = Duration(milliseconds: 75);
 
 /// Comprehensive test suite for ErmesService retransmission paths
 ///
@@ -46,7 +53,7 @@ void testErmesServiceRetransmission() {
     // GROUP 1: Service Creation & Validation (errori)
     // ============================================================================
     group('Service Creation & Validation', () {
-      test('maxByte > 1024 throws ArgumentError', () async {
+      test('maxByte > 1024 throws ErmesValidationException', () async {
         final repository = await TestErmesRepository.create(
           peerId: 'test-peer-$testCounter',
         );
@@ -62,7 +69,7 @@ void testErmesServiceRetransmission() {
             null,
             null,
           ),
-          throwsArgumentError,
+          throwsA(isA<ErmesValidationException>()),
         );
       });
 
@@ -257,7 +264,7 @@ void testErmesServiceRetransmission() {
 
           expect(
             () => repository.simulateDataReceived(serializedMessage),
-            anyOf(returnsNormally, throwsA(isA<StateError>())),
+            anyOf(returnsNormally, throwsA(isA<CoreException>())),
           );
         }
 
@@ -289,7 +296,10 @@ void testErmesServiceRetransmission() {
         final beforeSentCount = repository.sentData.length;
         serializedMessages.forEach(repository.simulateDataReceived);
 
-        await Future<void>.delayed(const Duration(milliseconds: 150));
+        await waitUntil(
+          () => repository.sentData.length > beforeSentCount,
+          description: 'gap acknowledge triggers a resend',
+        );
 
         expect(
           repository.sentData.length,
@@ -327,7 +337,10 @@ void testErmesServiceRetransmission() {
         final serializedMessages = [98, 99].map(_ackFrame).toList();
 
         serializedMessages.forEach(repository.simulateDataReceived);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await waitUntil(
+          () => repository.sentData.length > beforeSentCount,
+          description: 'missing messages are retransmitted',
+        );
 
         expect(
           repository.sentData.length,
@@ -369,7 +382,7 @@ void testErmesServiceRetransmission() {
         final serializedMessage = objectToUint8Array(messageRoot);
 
         repository.simulateDataReceived(serializedMessage);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await Future<void>.delayed(_resendQuietWindow);
 
         expect(
           repository.sentData.length,
@@ -414,7 +427,7 @@ void testErmesServiceRetransmission() {
 
         repository.simulateDataReceived(serializedMessage);
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await Future<void>.delayed(_resendQuietWindow);
 
         expect(
           repository.sentData.length,
@@ -463,8 +476,10 @@ void testErmesServiceRetransmission() {
         final beforeSentCount = repository.sentData.length;
         repository.simulateDataReceived(serializedMessage);
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-
+        await waitUntil(
+          () => repository.sentData.length > beforeSentCount,
+          description: 'resend after gap',
+        );
         expect(repository.sentData.length, greaterThan(beforeSentCount));
       });
 
@@ -500,7 +515,10 @@ void testErmesServiceRetransmission() {
         final beforeSentCount = repository.sentData.length;
         repository.simulateDataReceived(serializedMessage);
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await waitUntil(
+          () => repository.sentData.length == beforeSentCount + 1,
+          description: 'single gone is sent',
+        );
 
         expect(
           repository.sentData.length,
@@ -542,7 +560,10 @@ void testErmesServiceRetransmission() {
         final serializedMessage = objectToUint8Array(messageRoot);
 
         repository.simulateDataReceived(serializedMessage);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await waitUntil(
+          () => repository.sentData.length == beforeSentCount + 1,
+          description: 'single gone is sent',
+        );
 
         expect(
           repository.sentData.length,
@@ -572,7 +593,7 @@ void testErmesServiceRetransmission() {
 
         service!.startMissingMessagesCheck(50);
 
-        await Future<void>.delayed(const Duration(milliseconds: 150));
+        await Future<void>.delayed(_timerQuietWindow);
 
         expect(service!.isConnectionClosed, isFalse);
       });
@@ -594,7 +615,7 @@ void testErmesServiceRetransmission() {
 
         service!.stopMissingMessagesCheck();
 
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await Future<void>.delayed(_timerGraceWindow);
 
         final sentCountAfter = repository.sentData.length;
         expect(sentCountAfter - sentCountBefore, lessThan(3));
@@ -615,10 +636,10 @@ void testErmesServiceRetransmission() {
         setupMissingIds(controlService, 1);
 
         service!.startMissingMessagesCheck(50);
-        await Future<void>.delayed(const Duration(milliseconds: 75));
+        await Future<void>.delayed(_timerTickWindow);
 
         service!.startMissingMessagesCheck(50);
-        await Future<void>.delayed(const Duration(milliseconds: 75));
+        await Future<void>.delayed(_timerTickWindow);
 
         expect(service!.isConnectionClosed, isFalse);
       });
@@ -638,7 +659,10 @@ void testErmesServiceRetransmission() {
         service!.startMissingMessagesCheck(50);
         service!.close();
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await waitUntil(
+          () => service!.isConnectionClosed,
+          description: 'service closed by timer',
+        );
 
         expect(service!.isConnectionClosed, isTrue);
       });
@@ -824,7 +848,10 @@ void testErmesServiceRetransmission() {
         service!.startMissingMessagesCheck(50);
         service!.close();
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await waitUntil(
+          () => service!.isConnectionClosed,
+          description: 'service closed by timer',
+        );
 
         expect(service!.isConnectionClosed, isTrue);
       });

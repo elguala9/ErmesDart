@@ -10,7 +10,7 @@ void testErmesMessageControlService() {
 
     setUp(() {
       repo = ErmesMessageControlRepository();
-      service = ErmesMessageControlService.createWithRepository(repo);
+      service = ErmesMessageControlService(repo);
     });
 
     test('should start with no last received ID', () {
@@ -124,43 +124,7 @@ void testErmesMessageControlService() {
       expect(service.numberOfMissingIds(), equals(0));
     });
 
-    test('should not auto-save before frequency threshold', () async {
-      final repo = ErmesMessageControlRepository();
-      final opts = ErmesMessageControlServiceOpts(frequencyIdSaveState: 3);
-      final svc = ErmesMessageControlService.createWithRepository(repo, opts)
-        ..idArrived(0)
-        ..idArrived(1)
-        ..idArrived(5);
-
-      // threshold is 3, only 1 gap change occurred -> no save
-      // (saveState is a no-op anyway, but we verify no crash)
-      expect(svc.numberOfMissingIds(), equals(3));
-    });
-
-    test('should delegate saveState to repository', () async {
-      await service.saveState();
-      // no-op, should not throw
-    });
-
     group('Boundary and Edge Cases', () {
-      test('frequencyIdSaveState of 1 triggers an internal save on every '
-          'gap event', () async {
-        final localRepo = ErmesMessageControlRepository();
-        final opts = ErmesMessageControlServiceOpts(frequencyIdSaveState: 1);
-        final svc =
-            ErmesMessageControlService.createWithRepository(localRepo, opts);
-
-        await expectLater(
-          () {
-            svc
-              ..idArrived(0)
-              ..idArrived(1)
-              ..idArrived(3);
-          },
-          returnsNormally,
-        );
-      });
-
       test('removing a listener that was never registered is a no-op', () {
         Future<void> neverRegistered(List<int> ids) async {}
 

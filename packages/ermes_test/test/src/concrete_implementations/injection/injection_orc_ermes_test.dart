@@ -94,10 +94,12 @@ void testInjectionOrcErmes() {
 
       final orc = await initializeErmes(
         key: key,
-        keyPair: keyPair,
-        initializeStunShsp: true,
-        stunHost: '203.0.113.1',
-        stunPort: 3478,
+        injector: ErmesInjector(
+          keyPair: keyPair,
+          initializeStunShsp: true,
+          stunHost: '203.0.113.1',
+          stunPort: 3478,
+        ),
       );
 
       // No dedicated getter exposes the address/port setStunServer applied,
@@ -154,8 +156,7 @@ Future<IOrcErmes<BookData>> _initialize(String key) async {
   final keyPair = NostrKeys.generate();
   return initializeErmes(
     key: key,
-    keyPair: keyPair,
-    initializeStunShsp: true,
+    injector: ErmesInjector(keyPair: keyPair, initializeStunShsp: true),
   );
 }
 

@@ -27,7 +27,7 @@ void testIdHandlerStorageService() {
     group('fromRepo() / update()', () {
       test('delegates update to the underlying repository', () {
         final repo = _RecordingStorageRepository();
-        IdHandlerStorageService.fromRepo(repo).update(11);
+        IdHandlerStorageService(repo).update(11);
 
         expect(repo.updates, equals([11]));
       });
@@ -36,7 +36,7 @@ void testIdHandlerStorageService() {
     group('save()', () {
       test('delegates to the underlying repository', () {
         final repo = _RecordingStorageRepository();
-        IdHandlerStorageService.fromRepo(repo).save();
+        IdHandlerStorageService(repo).save();
 
         expect(repo.saveCalled, isTrue);
       });
@@ -45,7 +45,7 @@ void testIdHandlerStorageService() {
     group('close()', () {
       test('delegates to the underlying repository', () {
         final repo = _RecordingStorageRepository();
-        IdHandlerStorageService.fromRepo(repo).close();
+        IdHandlerStorageService(repo).close();
 
         expect(repo.closeCalled, isTrue);
       });
@@ -54,7 +54,7 @@ void testIdHandlerStorageService() {
     group('destroy()', () {
       test('delegates to the underlying repository', () {
         final repo = _RecordingStorageRepository();
-        IdHandlerStorageService.fromRepo(repo).destroy();
+        IdHandlerStorageService(repo).destroy();
 
         expect(repo.destroyCalled, isTrue);
       });
@@ -80,7 +80,7 @@ void testIdHandlerStorageService() {
       test('persists through to the underlying database', () {
         final db = WorkDbFactory().create(const MemoryWorkDbFactoryInput());
         final repo = IdHandlerStorageRepository.fromDb(db);
-        IdHandlerStorageService.fromRepo(repo).update(99);
+        IdHandlerStorageService(repo).update(99);
 
         final stored = db.retrieveSync(
           ItemId(id: 'current_id', collection: 'id_handler'),
@@ -91,7 +91,7 @@ void testIdHandlerStorageService() {
       test('destroy() removes the persisted state', () {
         final db = WorkDbFactory().create(const MemoryWorkDbFactoryInput());
         final repo = IdHandlerStorageRepository.fromDb(db);
-        IdHandlerStorageService.fromRepo(repo)
+        IdHandlerStorageService(repo)
           ..update(5)
           ..destroy();
 

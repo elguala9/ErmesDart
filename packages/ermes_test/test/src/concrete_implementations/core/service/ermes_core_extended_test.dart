@@ -8,6 +8,7 @@ import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
+import '../../../helpers/dummy_nostr_signaling.dart';
 import '../../../helpers/test_helpers.dart';
 
 void testErmesCoreExtended() {
@@ -236,40 +237,6 @@ void main() {
 }
 
 ErmesSignalingServer _createDummySignalingServer() => ErmesSignalingServer(
-    nostrSignaling: _DummyNostrSignaling(),
+    nostrSignaling: DummyNostrSignaling(),
     keyPair: NostrKeys.generate(),
   );
-
-class _DummyNostrSignaling extends INostrSignaling {
-  @override
-  Future<void> connect() async {}
-
-  @override
-  Future<void> disconnect() async {}
-
-  @override
-  bool isConnected() => false;
-
-  @override
-  Future<String> publish(List<int> data, {NostrUserId? recipient}) async =>
-      'dummy-event-id';
-
-  @override
-  Future<String> subscribe(
-    NostrUserId id,
-    covariant IEventCallback onEvent, {
-    int? since,
-  }) async =>
-      'dummy-sub-id';
-
-  @override
-  Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
-      NostrEventPayload(id: id, data: []);
-
-  @override
-  Future<void> unsubscribe(NostrUserId id) async {}
-
-  @override
-  Future<void> destroy() async {}
-
-}

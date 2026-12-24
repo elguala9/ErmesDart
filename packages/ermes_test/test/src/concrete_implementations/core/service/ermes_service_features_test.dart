@@ -10,6 +10,10 @@ import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/test_helpers.dart';
+import '../../../helpers/wait_until.dart';
+
+/// Bounded window for negative assertions (the expected effect is absence).
+const Duration _quietWindow = Duration(milliseconds: 50);
 
 void testErmesServiceFeatures() {
   group('ErmesService Features', () {
@@ -169,13 +173,13 @@ void testErmesServiceFeatures() {
           );
 
           await service.send(Uint8List.fromList([1, 2, 3]));
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await Future<void>.delayed(_quietWindow);
 
           final beforeCount = repository.sentData.length;
 
           await service.ermesSendRepo.sendAgain(0);
 
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await Future<void>.delayed(_quietWindow);
 
           expect(repository.sentData.length, greaterThanOrEqualTo(beforeCount));
           service.close();
@@ -325,7 +329,9 @@ void testErmesServiceFeatures() {
             final serializedMessage = objectToUint8Array(messageRoot);
 
             repository.simulateDataReceived(serializedMessage);
-            await Future<void>.delayed(const Duration(milliseconds: 50));
+            await waitUntil(
+              () => callCount1 == 1,
+            );
 
             expect(callCount1, equals(1));
             expect(callCount2, equals(1));
@@ -380,7 +386,7 @@ void testErmesServiceFeatures() {
             final serializedMessage = objectToUint8Array(messageRoot);
 
             repository.simulateDataReceived(serializedMessage);
-            await Future<void>.delayed(const Duration(milliseconds: 50));
+            await Future<void>.delayed(_quietWindow);
 
             expect(callCount, equals(0));
             service.close();
@@ -430,7 +436,9 @@ void testErmesServiceFeatures() {
             final serializedMessage = objectToUint8Array(messageRoot);
 
             repository.simulateDataReceived(serializedMessage);
-            await Future<void>.delayed(const Duration(milliseconds: 50));
+            await waitUntil(
+              () => callbackCalled,
+            );
 
             expect(callbackCalled, isTrue);
             service.close();
@@ -482,7 +490,7 @@ void testErmesServiceFeatures() {
             final serializedMessage = objectToUint8Array(messageRoot);
 
             repository.simulateDataReceived(serializedMessage);
-            await Future<void>.delayed(const Duration(milliseconds: 50));
+            await Future<void>.delayed(_quietWindow);
 
             expect(callCount, equals(0));
             service.close();
@@ -532,7 +540,7 @@ void testErmesServiceFeatures() {
             final serializedMessage = objectToUint8Array(messageRoot);
 
             repository.simulateDataReceived(serializedMessage);
-            await Future<void>.delayed(const Duration(milliseconds: 50));
+            await Future<void>.delayed(_quietWindow);
 
             expect(callCount, equals(0));
             service.close();
@@ -585,7 +593,9 @@ void testErmesServiceFeatures() {
             final serializedMessage = objectToUint8Array(messageRoot);
 
             repository.simulateDataReceived(serializedMessage);
-            await Future<void>.delayed(const Duration(milliseconds: 50));
+            await waitUntil(
+              () => received != null,
+            );
 
             expect(received, isNotNull);
             service.close();
@@ -640,7 +650,7 @@ void testErmesServiceFeatures() {
             final serializedMessage = objectToUint8Array(messageRoot);
 
             repository.simulateDataReceived(serializedMessage);
-            await Future<void>.delayed(const Duration(milliseconds: 50));
+            await Future<void>.delayed(_quietWindow);
 
             expect(callCount, equals(0));
             service.close();
@@ -693,7 +703,7 @@ void testErmesServiceFeatures() {
             final serializedMessage = objectToUint8Array(messageRoot);
 
             repository.simulateDataReceived(serializedMessage);
-            await Future<void>.delayed(const Duration(milliseconds: 50));
+            await Future<void>.delayed(_quietWindow);
 
             expect(callCount, equals(0));
             service.close();
@@ -745,7 +755,9 @@ void testErmesServiceFeatures() {
           final serializedMessage = objectToUint8Array(messageRoot);
 
           repository.simulateDataReceived(serializedMessage);
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await waitUntil(
+            () => viaListener != null,
+          );
 
           expect(viaListener, isNotNull);
         } finally {
@@ -794,7 +806,7 @@ void testErmesServiceFeatures() {
           final serializedMessage = objectToUint8Array(messageRoot);
 
           repository.simulateDataReceived(serializedMessage);
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await Future<void>.delayed(_quietWindow);
 
           expect(callCount, equals(0));
         } finally {
@@ -855,7 +867,9 @@ void testErmesServiceFeatures() {
           final serializedMessage = objectToUint8Array(messageRoot);
 
           repository.simulateDataReceived(serializedMessage);
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await waitUntil(
+            () => received != null,
+          );
 
           expect(received, isNotNull);
           await peer.dispose();
@@ -913,7 +927,7 @@ void testErmesServiceFeatures() {
           final serializedMessage = objectToUint8Array(messageRoot);
 
           repository.simulateDataReceived(serializedMessage);
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await Future<void>.delayed(_quietWindow);
 
           expect(callCount, equals(0));
           await peer.dispose();
@@ -969,7 +983,7 @@ void testErmesServiceFeatures() {
           final serializedMessage = objectToUint8Array(messageRoot);
 
           repository.simulateDataReceived(serializedMessage);
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await Future<void>.delayed(_quietWindow);
 
           expect(callCount, equals(0));
           await peer.dispose();
@@ -1023,7 +1037,9 @@ void testErmesServiceFeatures() {
           final serializedMessage = objectToUint8Array(messageRoot);
 
           repository.simulateDataReceived(serializedMessage);
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await waitUntil(
+            () => callbackCalled,
+          );
 
           expect(callbackCalled, isTrue);
           await peer.dispose();
@@ -1081,7 +1097,7 @@ void testErmesServiceFeatures() {
           final serializedMessage = objectToUint8Array(messageRoot);
 
           repository.simulateDataReceived(serializedMessage);
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await Future<void>.delayed(_quietWindow);
 
           expect(callCount, equals(0));
           await peer.dispose();

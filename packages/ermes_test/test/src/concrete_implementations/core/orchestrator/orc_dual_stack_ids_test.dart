@@ -69,8 +69,11 @@ Future<(DualHost, DualHost)> _pair() async {
   return (a, b);
 }
 
-Future<void> _settle() =>
-    Future<void>.delayed(const Duration(milliseconds: 300));
+/// Bounded window for negative assertions (nothing is sent on the other
+/// address family). There is no positive condition to poll here.
+const Duration _quietWindow = Duration(milliseconds: 300);
+
+Future<void> _settle() => Future<void>.delayed(_quietWindow);
 
 void main() {
   testOrcDualStackIds();

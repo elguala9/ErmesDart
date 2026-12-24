@@ -1,5 +1,6 @@
 import 'package:ermes_storage/ermes_storage.dart';
 import 'package:test/test.dart';
+import '../../helpers/typed_as.dart';
 
 void main() {
   group('GenericCachingRepository', () {
@@ -154,7 +155,7 @@ void main() {
         expect(await repo.retrieve('num'), equals(42));
         expect(await repo.retrieve('str'), equals('hello'));
         expect(await repo.retrieve('lst'), equals([1, 2, 3]));
-        expect(((await repo.retrieve('map'))! as Map)['a'], equals(1));
+        expect(typedAs<Map<String, dynamic>>(await repo.retrieve('map'))['a'], equals(1));
       });
 
       test('default maxBuffer is 1000', () {

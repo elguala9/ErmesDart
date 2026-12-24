@@ -1,11 +1,13 @@
 import 'package:ermes_core/ermes_core.dart';
 import 'package:ermes_core_init/ermes_core_init.dart';
 import 'package:ermes_signaling/ermes_signaling.dart';
+import 'package:iermes/iermes.dart';
 import 'package:singleton_manager/singleton_manager.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/in_memory_signaling.dart';
 import '../../../helpers/test_key_pairs.dart';
+import '../../../helpers/wait_until.dart';
 
 String _id(int v) => testIdSignaling(v);
 
@@ -66,7 +68,11 @@ Future<(Map<String, List<int>>, OrcErmes, OrcErmes)> _connectedPair(
   return (store, a.orc, b.orc);
 }
 
-Future<void> _wait() => Future<void>.delayed(const Duration(milliseconds: 600));
+/// Bounded window for negative assertions ("nothing is published"): long
+/// enough for several republisher checks at [_fast] to have run.
+const Duration _quietWindow = Duration(milliseconds: 600);
+
+Future<void> _waitQuiet() => Future<void>.delayed(_quietWindow);
 
 void testOrcSignalRepublishWiring() {
   group('OrcErmes signal republisher', () {
@@ -81,10 +87,12 @@ void testOrcSignalRepublishWiring() {
     test('started by openConnection: publishes once per mapping', () async {
       final (store, a, b) = await _connectedPair(41, _fast);
       expect(store, isEmpty);
-      await _wait();
-      expect(store, isNotEmpty, reason: 'first check publishes the mapping');
+      await waitUntil(
+        () => store.isNotEmpty,
+        description: 'first check publishes the mapping',
+      );
       store.clear();
-      await _wait();
+      await _waitQuiet();
       expect(store, isEmpty, reason: 'unchanged mapping is not republished');
       await a.destroy();
       await b.destroy();
@@ -92,10 +100,10 @@ void testOrcSignalRepublishWiring() {
 
     test('rotation-style republish does not cause a second publish', () async {
       final (store, a, b) = await _connectedPair(43, _fast);
-      await _wait();
+      await waitUntil(() => store.isNotEmpty);
       await a.publishSignal();
       store.clear();
-      await _wait();
+      await _waitQuiet();
       expect(store, isEmpty);
       await a.destroy();
       await b.destroy();
@@ -106,7 +114,7 @@ void testOrcSignalRepublishWiring() {
       await a.destroy();
       await b.destroy();
       store.clear();
-      await _wait();
+      await _waitQuiet();
       expect(store, isEmpty);
     });
 
@@ -115,7 +123,7 @@ void testOrcSignalRepublishWiring() {
         47,
         const OrcSignalRepublishSettings.disabled(),
       );
-      await _wait();
+      await _waitQuiet();
       expect(store, isEmpty);
       await a.destroy();
       await b.destroy();
@@ -151,7 +159,7 @@ void testOrchestratorSettingsInjection() {
           signalRepublish: _fast,
           symmetricNatMaxFailedAttempts: -1,
         ),
-        throwsArgumentError,
+        throwsA(isA<ErmesValidationException>()),
       );
     });
   });

@@ -94,8 +94,7 @@ void testIdHandlerService() {
         expect(service.getCurrent(), equals(0));
       });
 
-      test('should not itself persist through storage (repo-only reset)',
-          () {
+      test('should not itself persist through storage (repo-only reset)', () {
         final storage = _RecordingStorageService();
         final svc = IdHandlerService.fromRepo(
           repo: IdHandlerRepository(),
@@ -129,15 +128,17 @@ void testIdHandlerService() {
         expect(storage.updates, equals([42]));
       });
 
-      test('should propagate the repository ArgumentError for an invalid '
-          'counter', () {
-        expect(() => service.setCounter(-1), throwsArgumentError);
+      test('should propagate the repository ErmesValidationException for an '
+          'invalid counter', () {
+        expect(
+          () => service.setCounter(-1),
+          throwsA(isA<ErmesValidationException>()),
+        );
       });
     });
 
     group('storage error handling', () {
-      test('a storage failure during getNewId propagates to the caller',
-          () {
+      test('a storage failure during getNewId propagates to the caller', () {
         final failingStorage = _FailingStorageService();
         final svc = IdHandlerService.fromRepo(
           repo: IdHandlerRepository(),

@@ -1,6 +1,7 @@
 import 'package:cryptdart/cryptdart.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
+import '../helpers/typed_as.dart';
 
 void main() {
   group('ServiceMessage - NewKey', () {
@@ -104,18 +105,19 @@ void main() {
 
       expect(msg, isA<ServiceMessageNewKey>());
       expect(msg.id, equals(5));
+      final newKey = typedAs<ServiceMessageNewKey>(msg);
       expect(
-        (msg as ServiceMessageNewKey).algorithm,
+        newKey.algorithm,
         equals(CryptoAlgorithm.aes),
       );
-      expect(msg.key, equals('e' * 64));
-      expect(msg.start, equals(DateTime.parse('2024-01-01T12:00:00.000Z')));
+      expect(newKey.key, equals('e' * 64));
+      expect(newKey.start, equals(DateTime.parse('2024-01-01T12:00:00.000Z')));
       expect(
-        msg.expiration,
+        newKey.expiration,
         equals(DateTime.parse('2024-01-31T12:00:00.000Z')),
       );
-      expect(msg.startMessage, equals(25));
-      expect(msg.endMessage, equals(75));
+      expect(newKey.startMessage, equals(25));
+      expect(newKey.endMessage, equals(75));
     });
 
     test('JSON round-trip preserves all fields', () {
@@ -133,13 +135,13 @@ void main() {
       final reconstructed = ServiceMessage.fromJson(json);
 
       expect(reconstructed, equals(original));
-      expect((reconstructed as ServiceMessageNewKey).algorithm,
-          equals(original.algorithm));
-      expect(reconstructed.key, equals(original.key));
-      expect(reconstructed.start, equals(original.start));
-      expect(reconstructed.expiration, equals(original.expiration));
-      expect(reconstructed.startMessage, equals(original.startMessage));
-      expect(reconstructed.endMessage, equals(original.endMessage));
+      final newKey = typedAs<ServiceMessageNewKey>(reconstructed);
+      expect(newKey.algorithm, equals(original.algorithm));
+      expect(newKey.key, equals(original.key));
+      expect(newKey.start, equals(original.start));
+      expect(newKey.expiration, equals(original.expiration));
+      expect(newKey.startMessage, equals(original.startMessage));
+      expect(newKey.endMessage, equals(original.endMessage));
     });
 
     test('copyWith preserves all fields', () {
@@ -308,7 +310,7 @@ void main() {
       final extracted = wrapped.asService();
 
       expect(extracted, equals(original));
-      expect((extracted! as ServiceMessageNewKey).algorithm,
+      expect(typedAs<ServiceMessageNewKey>(extracted).algorithm,
           equals(CryptoAlgorithm.aes));
     });
 
@@ -363,7 +365,8 @@ void main() {
       );
 
       final json = msg.toJson();
-      final restored = ServiceMessage.fromJson(json) as ServiceMessageNewKey;
+      final restored =
+          typedAs<ServiceMessageNewKey>(ServiceMessage.fromJson(json));
 
       // DateTime parsing preserves seconds precision
       expect(restored.start, equals(start));
@@ -387,7 +390,7 @@ void main() {
       final transmitted = ServiceMessage.fromJson(json);
 
       expect(transmitted, isA<ServiceMessageNewKey>());
-      final newKey = transmitted as ServiceMessageNewKey;
+      final newKey = typedAs<ServiceMessageNewKey>(transmitted);
 
       expect(newKey.id, equals(77));
       expect(newKey.algorithm, equals(CryptoAlgorithm.aes));

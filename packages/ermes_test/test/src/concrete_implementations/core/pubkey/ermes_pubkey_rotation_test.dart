@@ -11,6 +11,7 @@ import 'package:test/test.dart';
 
 import '../../../helpers/in_memory_signaling.dart';
 import '../../../helpers/test_key_pairs.dart';
+import '../../../helpers/wait_until.dart';
 import '../service/version/version_pair.dart';
 
 const _v4 = ErmesConnectionContext.ipv4;
@@ -64,7 +65,7 @@ void _testNewPubKeyMessage() {
     test('missing key throws', () {
       expect(
         () => ServiceMessage.fromJson({'id': 1, 'reason': 'newpubkey'}),
-        throwsArgumentError,
+        throwsA(isA<ErmesSerializationException>()),
       );
     });
 
@@ -72,7 +73,7 @@ void _testNewPubKeyMessage() {
       expect(
         () => ServiceMessage.fromJson(
             {'id': 1, 'reason': 'newpubkey', 'key': ''}),
-        throwsArgumentError,
+        throwsA(isA<ErmesSerializationException>()),
       );
     });
   });
@@ -126,7 +127,7 @@ void _testRotator() {
         ..start()
         ..start();
       expect(r.isRunning, isTrue);
-      await waitFor(() => probe.republished >= 2);
+      await waitUntil(() => probe.republished >= 2);
       r.dispose();
       expect(r.isRunning, isFalse);
       expect(probe.republished, greaterThanOrEqualTo(2));
@@ -261,13 +262,13 @@ void _testEndToEnd() {
         rederive: applierA.reapplyAll,
         republish: () async {},
       )).rotate();
-      await waitFor(() => announced.isNotEmpty);
+      await waitUntil(() => announced.isNotEmpty);
       expect(announced.single.key, keA.publicKey);
       expect(_cipherOf(idA).currentEncryptKeyId, isNot(oldEncrypt));
 
       await pair.a.send(Uint8List.fromList([1, 2]));
       await pair.b.send(Uint8List.fromList([3, 4]));
-      await waitFor(
+      await waitUntil(
           () => pair.receivedByB.isNotEmpty && pair.receivedByA.isNotEmpty);
       expect(pair.receivedByB.single, [1, 2]);
       expect(pair.receivedByA.single, [3, 4]);

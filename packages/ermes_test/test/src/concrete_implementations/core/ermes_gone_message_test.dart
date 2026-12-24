@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 // ignore_for_file: lines_longer_than_80_chars
 
@@ -11,7 +10,9 @@ import 'package:ermes_message_control/ermes_message_control.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
+import '../../helpers/json_object.dart';
 import '../../helpers/test_helpers.dart';
+import '../../helpers/wait_until.dart';
 
 /// RFC section 7.2 / 7.3 / 10.2: unavailable retransmissions are answered
 /// with `gone`, and a `gone` discards the whole refId group.
@@ -36,7 +37,7 @@ void testErmesGoneMessage() {
     test('unknown reason without arrayId still throws', () {
       expect(
         () => ServiceMessage.fromJson(<String, dynamic>{'id': 1, 'reason': 'zz'}),
-        throwsArgumentError,
+        throwsA(isA<ErmesSerializationException>()),
       );
     });
   });
@@ -145,7 +146,7 @@ void _testServiceGone() {
     test('array request for an absent id is answered with gone', () async {
       _receive(repo, const MessageType.service(
           ServiceMessageArrayRequest(id: 1, arrayId: [99999])));
-      await _settle();
+      await waitUntil(() => gones().isNotEmpty, description: 'gone reply');
       expect(gones(), hasLength(1));
       expect(gones().single.arrayId, equals(<int>[99999]));
     });
@@ -157,7 +158,7 @@ void _testServiceGone() {
       final before = repo.sentData.length;
       _receive(repo, MessageType.service(ServiceMessageArrayRequest(
           id: 1, arrayId: [present, 88888, 99999])));
-      await _settle();
+      await waitUntil(() => gones().isNotEmpty, description: 'gone reply');
       expect(gones().single.arrayId, equals(<int>[88888, 99999]));
       expect(repo.sentData.length - before, equals(2),
           reason: 'one resend plus one gone');
@@ -180,7 +181,10 @@ void _testServiceGone() {
 
       _receive(repo, const MessageType.service(
           ServiceMessageGone(id: 3, arrayId: [1])));
-      await _settle();
+      await waitUntil(
+        () => !service.ermesReadRepo.hasPendingGroup('grp'),
+        description: 'gone discards the refId group',
+      );
 
       expect(service.ermesReadRepo.hasPendingGroup('grp'), isFalse);
       expect(await control.idsToRequest(), isEmpty);
@@ -195,8 +199,11 @@ void _testServiceGone() {
   });
 }
 
-Future<void> _settle() =>
-    Future<void>.delayed(const Duration(milliseconds: 50));
+/// Bounded wait for in-flight frames when no observable condition can be
+/// polled (negative or count-only assertions follow).
+const Duration _settleWindow = Duration(milliseconds: 50);
+
+Future<void> _settle() => Future<void>.delayed(_settleWindow);
 
 MessageType _chunk(int id, int index, String refId) => MessageType.chunk(
       ChunkMessage(
@@ -214,8 +221,7 @@ void _receive(TestErmesRepository repo, MessageType message) {
   final root = MessageRoot(
     messageSerialized: Uint8List(0),
     messageJson:
-        jsonDecode(utf8.decode(serialized))
-            as Map<String, dynamic>,
+        decodeJsonObject(serialized),
     integrityCheckValue: calculateHashSync(serialized),
   );
   repo.simulateDataReceived(objectToUint8Array(root));

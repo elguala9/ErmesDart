@@ -19,7 +19,7 @@ void main() {
       expect(result.expiration.day, equals(31));
     });
 
-    test('should throw FormatException when expiration is missing', () {
+    test('should throw ErmesSerializationException without expiration', () {
       final json = {
         'key': 'test_key',
         'idPeer': '100',
@@ -27,13 +27,13 @@ void main() {
 
       expect(
         () => StorageSymmetricKeyType.fromJson(json),
-        throwsA(isA<FormatException>()
+        throwsA(isA<ErmesSerializationException>()
             .having((e) => e.message, 'message',
                 contains('expiration'))),
       );
     });
 
-    test('should throw FormatException when key is missing', () {
+    test('should throw ErmesSerializationException when key is missing', () {
       final json = {
         'expiration': '2026-12-31T23:59:59.000Z',
         'idPeer': '100',
@@ -41,12 +41,12 @@ void main() {
 
       expect(
         () => StorageSymmetricKeyType.fromJson(json),
-        throwsA(isA<FormatException>()
+        throwsA(isA<ErmesSerializationException>()
             .having((e) => e.message, 'message', contains('key'))),
       );
     });
 
-    test('should throw FormatException when idPeer is missing', () {
+    test('should throw ErmesSerializationException when idPeer is missing', () {
       final json = {
         'expiration': '2026-12-31T23:59:59.000Z',
         'key': 'test_key',
@@ -54,7 +54,7 @@ void main() {
 
       expect(
         () => StorageSymmetricKeyType.fromJson(json),
-        throwsA(isA<FormatException>()
+        throwsA(isA<ErmesSerializationException>()
             .having((e) => e.message, 'message', contains('idPeer'))),
       );
     });

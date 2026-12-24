@@ -6,58 +6,11 @@ import 'package:ermes_core/ermes_core.dart';
 import 'package:ermes_core_init/ermes_core_init.dart';
 import 'package:ermes_signaling/ermes_signaling.dart';
 import 'package:iermes/iermes.dart';
-import 'package:nostr_signaling/nostr_signaling.dart';
 import 'package:stun_shsp/stun_shsp.dart';
 import 'package:test/test.dart';
 
+import '../helpers/in_memory_signaling.dart';
 import '../helpers/test_key_pairs.dart';
-
-class _MemSig extends INostrSignaling {
-  _MemSig(this._accountId, this._store);
-  final String _accountId;
-  final Map<String, List<int>> _store;
-
-  @override bool isConnected() => true;
-  @override Future<void> connect() async {}
-  @override Future<void> disconnect() async {}
-  @override Future<void> destroy() async {}
-  @override Future<String> publish(
-    List<int> data, {NostrUserId? recipient}) async {
-    _store[_accountId] = data;
-    return 'eid';
-  }
-  @override Future<NostrEventPayload?> retrieveLast(NostrUserId id) async =>
-      NostrEventPayload(id: id, data: _store[id] ?? []);
-  @override Future<String> subscribe(
-    NostrUserId id, covariant IEventCallback onEvent,
-    {int? since}) async => 'sid';
-  @override Future<void> unsubscribe(NostrUserId id) async {}
-}
-
-class _FastSigHandler extends ErmesSignalingHandler {
-  _FastSigHandler(super.handler, super.shspSocket,
-      super.bookService, int port)
-    : _localPort = port,
-        super.create(overridePort: port);
-
-  final int _localPort;
-
-  @override
-  Future<ISignalErmes> createSignal([
-    IdAccountType? remotePeerId,
-    String? localPublicKey,
-    String? localIdSignaling,
-  ]) async {
-    final ts = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
-    return SignalErmes(
-      idSignaling: localIdSignaling ?? 'test-peer',
-      ipv4Port: _localPort.toString(), ipv4: '127.0.0.1',
-      ipv6Port: '', ipv6: '',
-      publicKey: localPublicKey ?? '', epochTimestampStartConversation: ts,
-      epochTimestampExpireConversation: ts + 600,
-    );
-  }
-}
 
 OrcErmes _createOrc(
   IShspSocket shsp,
@@ -91,9 +44,9 @@ Future<({
   // stun_shsp 0.4.0 deleted StunShspHandlerSingleton; build a handler on its
   // own socket, exactly as the singleton held one.
   final stun = await StunShspHandler.createDefault(ipv6: false);
-  final handler = _FastSigHandler(stun, shsp, book, raw.port);
+  final handler = LocalhostSignalingHandler(stun, shsp, book, raw.port);
   final server = ErmesSignalingServer(
-    nostrSignaling: _MemSig(accountId, store),
+    nostrSignaling: InMemoryNostrSignaling(accountId, store),
     keyPair: testKeyPairOf(accountId),
   );
   final orc = _createOrc(shsp, book, handler, server);

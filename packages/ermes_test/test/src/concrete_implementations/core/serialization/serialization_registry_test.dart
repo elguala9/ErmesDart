@@ -1,6 +1,7 @@
 import 'package:ermes_core/ermes_core.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
+import '../../../helpers/typed_as.dart';
 
 // ---------------------------------------------------------------------------
 // Custom types used only in these tests
@@ -10,14 +11,14 @@ import 'package:test/test.dart';
 class _CustomTypeA {
   _CustomTypeA(this.value);
   factory _CustomTypeA.fromJson(Map<String, dynamic> json) =>
-      _CustomTypeA(json['value'] as String);
+      _CustomTypeA(typedAs<String>(json['value']));
   final String value;
 }
 
 class _CustomTypeB {
   _CustomTypeB(this.count);
   factory _CustomTypeB.fromJson(Map<String, dynamic> json) =>
-      _CustomTypeB(json['count'] as int);
+      _CustomTypeB(typedAs<int>(json['count']));
   final int count;
 }
 
@@ -76,11 +77,11 @@ void testSerializationRegistry() {
         expect(factory, isA<Function>());
       });
 
-      test('throws ArgumentError for an unregistered type', () {
+      test('throws ErmesValidationException for an unregistered type', () {
         expect(
           () => SerializationRegistry.getFactory<_CustomTypeB>(),
           throwsA(
-            isA<ArgumentError>().having(
+            isA<ErmesValidationException>().having(
               (e) => e.message,
               'message',
               contains('_CustomTypeB'),
@@ -105,7 +106,7 @@ void testSerializationRegistry() {
         final factory = SerializationRegistry.getFactory<_CustomTypeA>();
         final instance = factory({'value': 'hello'});
         expect(instance, isA<_CustomTypeA>());
-        expect((instance as _CustomTypeA).value, equals('hello'));
+        expect(typedAs<_CustomTypeA>(instance).value, equals('hello'));
       });
 
       test('re-registering a type overwrites the previous factory', () {
@@ -116,7 +117,7 @@ void testSerializationRegistry() {
         final factory1 =
             SerializationRegistry.getFactory<_CustomTypeA>();
         expect(
-          (factory1({}) as _CustomTypeA).value,
+          typedAs<_CustomTypeA>(factory1({})).value,
           equals('original'),
         );
 
@@ -127,7 +128,7 @@ void testSerializationRegistry() {
         final factory2 =
             SerializationRegistry.getFactory<_CustomTypeA>();
         expect(
-          (factory2({}) as _CustomTypeA).value,
+          typedAs<_CustomTypeA>(factory2({})).value,
           equals('overwritten'),
         );
       });

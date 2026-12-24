@@ -13,11 +13,13 @@ import 'package:stun_shsp/stun_shsp.dart';
 /// them via [retrieveLast] on demand. Also notifies subscribers on
 /// publish, acting as a local relay.
 class InMemoryNostrSignaling extends INostrSignaling {
-  InMemoryNostrSignaling(this._accountId, this._store, this._subscriptions);
+  /// When [_subscriptions] is null the relay is store-only: subscriptions are
+  /// accepted but never notified.
+  InMemoryNostrSignaling(this._accountId, this._store, [this._subscriptions]);
 
   final String _accountId;
   final Map<String, List<int>> _store;
-  final Map<String, List<InMemorySubscription>> _subscriptions;
+  final Map<String, List<InMemorySubscription>>? _subscriptions;
 
   @override
   bool isConnected() => true;
@@ -34,10 +36,13 @@ class InMemoryNostrSignaling extends INostrSignaling {
   @override
   Future<String> publish(List<int> data, {NostrUserId? recipient}) async {
     _store[_accountId] = data;
-    for (final entry in _subscriptions.entries) {
-      if (entry.key == _accountId) {
-        for (final sub in entry.value) {
-          sub.onEvent(_accountId, data, author: _accountId);
+    final subs = _subscriptions;
+    if (subs != null) {
+      for (final entry in subs.entries) {
+        if (entry.key == _accountId || entry.key == '*') {
+          for (final sub in entry.value) {
+            sub.onEvent(_accountId, data, author: _accountId);
+          }
         }
       }
     }
@@ -56,16 +61,16 @@ class InMemoryNostrSignaling extends INostrSignaling {
     covariant IEventCallback onEvent, {
     int? since,
   }) async {
-    _subscriptions.putIfAbsent(id, () => []);
-    _subscriptions[id]!.add(InMemorySubscription(id, onEvent));
+    _subscriptions
+        ?.putIfAbsent(id, () => [])
+        .add(InMemorySubscription(id, onEvent));
     return 'mem-sub-id';
   }
 
   @override
   Future<void> unsubscribe(NostrUserId id) async {
-    _subscriptions.remove(id);
+    _subscriptions?.remove(id);
   }
-
 }
 
 class InMemorySubscription {

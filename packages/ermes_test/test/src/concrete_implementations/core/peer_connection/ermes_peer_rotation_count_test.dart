@@ -9,20 +9,10 @@ import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
 import '../../../helpers/test_helpers.dart';
+import '../../../helpers/wait_until.dart';
 
 void main() {
   testErmesPeerRotationCount();
-}
-
-/// Polls [condition] until true or [timeout] elapses.
-Future<void> _waitFor(
-  bool Function() condition, {
-  Duration timeout = const Duration(seconds: 10),
-}) async {
-  final end = DateTime.now().add(timeout);
-  while (!condition() && DateTime.now().isBefore(end)) {
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
 }
 
 ErmesService _service(TestErmesRepository repo) =>
@@ -85,7 +75,7 @@ void testErmesPeerRotationCount() {
       for (var i = 0; i < n; i++) {
         await serviceA.send(payload);
       }
-      await _waitFor(() => received >= n);
+      await waitUntil(() => received >= n);
       expect(received, equals(n));
       expect(cipherB.hasEncryptCipher, isFalse);
 
@@ -95,7 +85,7 @@ void testErmesPeerRotationCount() {
       expect(cipherB.hasEncryptCipher, isFalse);
 
       await peerB.send(payload);
-      await _waitFor(() => cipherB.hasEncryptCipher);
+      await waitUntil(() => cipherB.hasEncryptCipher);
       expect(cipherB.hasEncryptCipher, isTrue);
       await peerB.dispose();
     }, timeout: const Timeout(Duration(minutes: 3)));
@@ -108,7 +98,7 @@ void testErmesPeerRotationCount() {
       repoB.onSend = null; // only the sender side matters here
 
       await serviceB.send(Uint8List(2500));
-      await _waitFor(() => cipherB.hasEncryptCipher);
+      await waitUntil(() => cipherB.hasEncryptCipher);
 
       expect(cipherB.hasEncryptCipher, isTrue);
       rotator.dispose();

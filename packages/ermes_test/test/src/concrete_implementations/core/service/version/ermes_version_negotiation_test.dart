@@ -7,6 +7,7 @@ import 'package:ermes_core_init/ermes_core_init.dart';
 import 'package:iermes/iermes.dart';
 import 'package:test/test.dart';
 
+import '../../../../helpers/wait_until.dart';
 import 'version_pair.dart';
 
 const _v30 = ProtocolVersion.current;
@@ -25,7 +26,7 @@ void testErmesVersionNegotiation() {
       expect(await pair.negA.ready, _v30);
       expect(await pair.negB.ready, _v30);
       await pair.a.send(Uint8List.fromList([1, 2, 3]));
-      await waitFor(() => pair.receivedByB.isNotEmpty);
+      await waitUntil(() => pair.receivedByB.isNotEmpty);
       expect(pair.receivedByB.single, [1, 2, 3]);
     });
 
@@ -43,7 +44,7 @@ void testErmesVersionNegotiation() {
           pair.negA.ready, throwsA(isA<ErmesVersionMismatchException>()));
       await expectLater(
           pair.negB.ready, throwsA(isA<ErmesVersionMismatchException>()));
-      await waitFor(
+      await waitUntil(
           () => pair.a.isConnectionClosed && pair.b.isConnectionClosed);
       expect(pair.a.isConnectionClosed, isTrue);
       expect(pair.b.isConnectionClosed, isTrue);
@@ -87,7 +88,7 @@ void testErmesVersionNegotiation() {
       expect(pair.receivedByA, isEmpty, reason: 'protocol violation');
       pair.bToA.drop = false;
       await pair.b.send(Uint8List.fromList([8]));
-      await waitFor(() => pair.receivedByA.isNotEmpty);
+      await waitUntil(() => pair.receivedByA.isNotEmpty);
       expect(pair.receivedByA.single, [8]);
     });
 
@@ -104,7 +105,7 @@ void testErmesVersionNegotiation() {
           isTrue);
       pair.link();
       await pair.negA.ready;
-      await waitFor(() => pair.repoA.sentData
+      await waitUntil(() => pair.repoA.sentData
           .map(innerOf)
           .any((m) => m.asService() is ServiceMessageNewKey));
       final wire = pair.repoA.sentData.map(innerOf).toList();
@@ -123,7 +124,7 @@ void testErmesVersionNegotiation() {
       expect(dataOnWire, isEmpty);
       pair.link();
       await sending;
-      await waitFor(() => pair.receivedByB.isNotEmpty);
+      await waitUntil(() => pair.receivedByB.isNotEmpty);
       expect(pair.receivedByB.single, [4, 2]);
     });
   });
