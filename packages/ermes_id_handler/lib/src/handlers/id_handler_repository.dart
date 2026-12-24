@@ -1,5 +1,8 @@
-
 import 'package:iermes/iermes.dart';
+
+/// Default maximum ID (inclusive): the last safe integer before
+/// MAX_SAFE_INTEGER. Single source of truth for the default range.
+const int defaultMaxId = 9007199254740990;
 
 /// Repository for managing ID generation with a configurable range.
 ///
@@ -10,20 +13,22 @@ class IdHandlerRepository implements IIdHandlerRepository {
   ///
   /// [max] - Maximum allowed ID value (inclusive); exhaustion throws
   /// [start] - Initial counter value (default 0)
-  IdHandlerRepository({
-    int max = 9007199254740990, // Last safe integer before MAX_SAFE_INTEGER
-    int start = 0,
-  }) : _max = max,
-       _current = start {
+  IdHandlerRepository({int max = defaultMaxId, int start = 0})
+    : _max = max,
+      _current = start {
     if (max < 1) {
-      throw ArgumentError('`max` must be an integer >= 1');
+      throw ErmesValidationException('`max` must be an integer >= 1');
     }
     if (start < 0 || start > max) {
-      throw ArgumentError('`start` must be an integer between 0 and max');
+      throw ErmesValidationException(
+        '`start` must be an integer between 0 and max',
+      );
     }
   }
+
   /// The current counter value that will be returned by the next call.
   int _current;
+
   /// Maximum allowed ID value (inclusive); the last id ever issued.
   final int _max;
 
@@ -55,7 +60,9 @@ class IdHandlerRepository implements IIdHandlerRepository {
   @override
   void setCounter(int counter) {
     if (counter < 0 || counter > _max) {
-      throw ArgumentError('ID must be an integer between 0 and $_max');
+      throw ErmesValidationException(
+        'ID must be an integer between 0 and $_max',
+      );
     }
     _current = counter;
   }

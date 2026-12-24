@@ -41,7 +41,7 @@ void main() {
     test('createService should use provided storage', () {
       final db = WorkDbFactory().create(const MemoryWorkDbFactoryInput());
       final storageRepo = IdHandlerStorageRepository.fromDb(db);
-      final storage = IdHandlerStorageService.fromRepo(storageRepo);
+      final storage = IdHandlerStorageService(storageRepo);
       final repo = IdHandlerRepository();
       final input = IdHandlerServiceInput(repo: repo, storage: storage);
       IdHandlerFactory.createService(input).getNewId();
@@ -89,7 +89,7 @@ void main() {
     test('createWithStorage should create service with custom storage', () {
       final db = WorkDbFactory().create(const MemoryWorkDbFactoryInput());
       final storageRepo = IdHandlerStorageRepository.fromDb(db);
-      final storage = IdHandlerStorageService.fromRepo(storageRepo);
+      final storage = IdHandlerStorageService(storageRepo);
       IdHandlerServiceFactory.createWithStorage(storage).getNewId();
 
       final stored = db.retrieveSync(ItemId(

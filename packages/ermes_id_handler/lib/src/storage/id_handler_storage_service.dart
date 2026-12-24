@@ -35,11 +35,6 @@ class IdHandlerStorageService implements IIdHandlerStorageService {
           WorkDbFactory().create(const MemoryWorkDbFactoryInput()),
         );
 
-  ///
-  /// [repo] - Repository for persisting the ID counter
-  IdHandlerStorageService.fromRepo(IIdHandlerStorageRepository repo)
-      : this(repo);
-
   /// Repository used to persist the ID counter.
   @protected
   final IIdHandlerStorageRepository repo;

@@ -81,7 +81,7 @@ void main() {
     setUp(() {
       db = WorkDbFactory().create(const MemoryWorkDbFactoryInput());
       storageRepo = IdHandlerStorageRepository.fromDb(db);
-      service = IdHandlerStorageService.fromRepo(storageRepo);
+      service = IdHandlerStorageService(storageRepo);
     });
 
     test('should delegate update to repository', () {

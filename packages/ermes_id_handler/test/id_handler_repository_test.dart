@@ -42,19 +42,22 @@ void main() {
       final customRepo = IdHandlerRepository(max: 5, start: 4);
       expect(customRepo.getNewId(), equals(4));
       expect(customRepo.getNewId(), equals(5));
+      expect(customRepo.getNewId, throwsA(isA<ErmesValidationException>()));
+    });
+
+    test('should reject negative counter', () {
       expect(
-        customRepo.getNewId,
+        () => repository.setCounter(-1),
         throwsA(isA<ErmesValidationException>()),
       );
     });
 
-    test('should reject negative counter', () {
-      expect(() => repository.setCounter(-1), throwsArgumentError);
-    });
-
     test('should reject counter exceeding max', () {
       final customRepo = IdHandlerRepository(max: 100);
-      expect(() => customRepo.setCounter(101), throwsArgumentError);
+      expect(
+        () => customRepo.setCounter(101),
+        throwsA(isA<ErmesValidationException>()),
+      );
     });
 
     test('should accept custom start value', () {
@@ -66,12 +69,15 @@ void main() {
     test('should reject start > max', () {
       expect(
         () => IdHandlerRepository(max: 10, start: 11),
-        throwsArgumentError,
+        throwsA(isA<ErmesValidationException>()),
       );
     });
 
     test('should reject max < 1', () {
-      expect(() => IdHandlerRepository(max: 0), throwsArgumentError);
+      expect(
+        () => IdHandlerRepository(max: 0),
+        throwsA(isA<ErmesValidationException>()),
+      );
     });
   });
 }

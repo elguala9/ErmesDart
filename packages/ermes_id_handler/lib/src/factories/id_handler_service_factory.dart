@@ -1,8 +1,8 @@
 
 import 'package:iermes/iermes.dart';
 
-import '../handlers/id_handler_repository.dart';
 import '../handlers/id_handler_service.dart';
+import 'id_handler_factory.dart';
 
 /// Factory for creating IIdHandlerService instances
 
@@ -22,10 +22,7 @@ class IdHandlerServiceFactory {
     IIdHandlerStorageService? storage,
   }) {
     final repoInput = repositoryInput ?? const IdHandlerRepositoryInput();
-    final repository = IdHandlerRepository(
-      max: repoInput.max ?? 9007199254740991,
-      start: repoInput.start ?? 0,
-    );
+    final repository = IdHandlerFactory.createRepository(repoInput);
     return IdHandlerService.fromRepo(repo: repository, storage: storage);
   }
 

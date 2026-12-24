@@ -12,21 +12,15 @@ class IdHandlerStorageFactory {
 
   /// Create a complete ID handler storage system with default in-memory work_db
   static IIdHandlerStorageService createDefault() =>
-      IdHandlerStorageService.fromRepo(
-        IdHandlerStorageRepository.fromDb(
-          WorkDbFactory().create(const MemoryWorkDbFactoryInput()),
-        ),
-      );
+      IdHandlerStorageService.inMemory();
 
-  /// Create an ID handler storage system with a custom [IWorkDb] instance
-  static IIdHandlerStorageService createWithDb(IWorkDb db,
+  /// Create an ID handler storage system with a custom [IWorkDbSync] instance
+  static IIdHandlerStorageService createWithDb(IWorkDbSync db,
           [String collection = _defaultCollection]) =>
-      IdHandlerStorageService.fromRepo(
-        IdHandlerStorageRepository.fromDb(db as IWorkDbSync, collection),
+      IdHandlerStorageService(
+        IdHandlerStorageRepository.fromDb(db, collection),
       );
 
   /// Default collection name used to store ID handler state.
   static const String _defaultCollection = 'id_handler';
 }
-
-/// Simple in-memory implementation of ID handler storage

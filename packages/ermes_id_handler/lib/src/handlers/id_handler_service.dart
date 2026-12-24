@@ -2,7 +2,7 @@
 import 'package:iermes/iermes.dart';
 import 'package:singleton_manager/singleton_manager.dart';
 
-import '../../ermes_id_handler.dart';
+import '../storage/id_handler_storage_service.dart';
 
 /// Service for managing ID generation with optional persistent storage
 @dependencyInjectable

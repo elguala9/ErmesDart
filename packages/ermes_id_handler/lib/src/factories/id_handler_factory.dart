@@ -17,7 +17,7 @@ class IdHandlerFactory {
   static IIdHandlerRepository createRepository(
     IdHandlerRepositoryInput input,
   ) => IdHandlerRepository(
-    max: input.max ?? 9007199254740991,
+    max: input.max ?? defaultMaxId,
     start: input.start ?? 0,
   );
 

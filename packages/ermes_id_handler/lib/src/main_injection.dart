@@ -2,7 +2,7 @@ import 'package:iermes/iermes.dart';
 import 'package:singleton_manager/singleton_manager.dart';
 import 'package:work_db/work_db.dart';
 
-import 'handlers/id_handler_repository.dart';
+import 'factories/id_handler_factory.dart';
 import 'handlers/id_handler_service.dart';
 import 'storage/id_handler_storage_repository.dart';
 import 'storage/id_handler_storage_service.dart';
@@ -83,7 +83,8 @@ class ErmesIdHandlerInjector with MainInjectionIdHandlerMixin {
   /// Directory the work_db instance stores the ID counter in.
   final String dataPath;
 
-  /// Maximum ID value handed out before the counter wraps to zero.
+  /// Maximum ID value (inclusive); defaults to `defaultMaxId`. Exhaustion
+  /// throws: ids are never reused (RFC 7.2).
   final int? max;
 
   /// Initial counter value.
@@ -98,24 +99,13 @@ class ErmesIdHandlerInjector with MainInjectionIdHandlerMixin {
         ),
         key: key,
       )
-      ..connectInstance<IIdHandlerRepository, IdHandlerRepository>(
+      ..connectInstance<IIdHandlerRepository, IIdHandlerRepository>(
         _createRepository,
         key: key,
       );
   }
 
-  IdHandlerRepository _createRepository() {
-    final maxValue = max;
-    final startValue = start;
-    if (maxValue == null && startValue == null) {
-      return IdHandlerRepository();
-    }
-    if (maxValue == null) {
-      return IdHandlerRepository(start: startValue!);
-    }
-    if (startValue == null) {
-      return IdHandlerRepository(max: maxValue);
-    }
-    return IdHandlerRepository(max: maxValue, start: startValue);
-  }
+  IIdHandlerRepository _createRepository() => IdHandlerFactory.createRepository(
+    IdHandlerRepositoryInput(max: max, start: start),
+  );
 }

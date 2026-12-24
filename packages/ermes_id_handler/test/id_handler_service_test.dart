@@ -39,7 +39,7 @@ void main() {
       test('should persist IDs via storage on getNewId', () {
         final db = WorkDbFactory().create(const MemoryWorkDbFactoryInput());
         final storageRepo = IdHandlerStorageRepository.fromDb(db);
-        final storage = IdHandlerStorageService.fromRepo(storageRepo);
+        final storage = IdHandlerStorageService(storageRepo);
         final repo = IdHandlerRepository();
         IdHandlerService.fromRepo(repo: repo, storage: storage)
           ..getNewId()
@@ -57,7 +57,7 @@ void main() {
       test('should persist counter via storage on setCounter', () {
         final db = WorkDbFactory().create(const MemoryWorkDbFactoryInput());
         final storageRepo = IdHandlerStorageRepository.fromDb(db);
-        final storage = IdHandlerStorageService.fromRepo(storageRepo);
+        final storage = IdHandlerStorageService(storageRepo);
         final repo = IdHandlerRepository();
         IdHandlerService.fromRepo(repo: repo, storage: storage).setCounter(42);
 
