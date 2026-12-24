@@ -124,6 +124,10 @@ exist next to this one for `dart pub get` to resolve.
 
 **Never run `git commit` (or `git push`) unless the user explicitly asks. The user commits and pushes.**
 
+Exception: when the user invokes `/implementation_task`, commits and pushes on the
+current branch are authorized for the tasks it handles, with no further
+confirmation. Never force-push and never commit to `main`.
+
 1. **Async Storage**: All send operations are async (storage operations must complete)
 2. **Singleton Pattern**: Repository uses singleton storage to prevent cross-test contamination
 3. **No Breaking Changes**: When modifying interfaces, update all implementations
