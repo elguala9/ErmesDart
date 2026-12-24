@@ -4,6 +4,7 @@ import 'package:cryptdart/cryptdart.dart';
 import 'package:crypto/crypto.dart';
 
 import '../../../iermes.dart';
+import 'json_reader.dart';
 
 /// Holds a cryptographic key together with its validity window and algorithm.
 class KeyInfo {
@@ -45,23 +46,12 @@ class StorageSymmetricKeyType implements StorageType {
 
   /// Rebuilds an entry from its JSON representation, validating required
   /// fields.
-  factory StorageSymmetricKeyType.fromJson(Map<String, dynamic> json) {
-    if (!json.containsKey('expiration')) {
-      throw const FormatException('Missing required field: expiration');
-    }
-    if (!json.containsKey('key')) {
-      throw const FormatException('Missing required field: key');
-    }
-    if (!json.containsKey('idPeer')) {
-      throw const FormatException('Missing required field: idPeer');
-    }
-
-    return StorageSymmetricKeyType(
-      expiration: DateTime.parse(json['expiration'] as String),
-      key: json['key'] as String,
-      idPeer: json['idPeer'] as String,
-    );
-  }
+  factory StorageSymmetricKeyType.fromJson(Map<String, dynamic> json) =>
+      StorageSymmetricKeyType(
+        expiration: JsonReader.dateTime(json, 'expiration'),
+        key: JsonReader.string(json, 'key'),
+        idPeer: JsonReader.string(json, 'idPeer'),
+      );
 
   StorageSymmetricKeyType._({
     required this.expiration,

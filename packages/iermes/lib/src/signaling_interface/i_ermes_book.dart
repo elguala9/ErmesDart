@@ -30,9 +30,7 @@ abstract class _IErmesBookPrivate<TInfo> {
 
   /// Update an account in the book
   ///
-  /// [account] The account identifier to update
-  /// [info] Partial account information to update (only specified fields
-  /// are updated)
+  /// [info] Account information to update
   void updateAccount(AccountInfo<TInfo> info);
 
   /// Get account information from the book

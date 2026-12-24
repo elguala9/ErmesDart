@@ -9,6 +9,4 @@ abstract class IPeerStorageInstance {
 
 abstract class IErmesStorageAndCachingMessagesHandlerBase<DataJson> {
   IPeerStorageInstance forPeer(IdAccountType peerId);
-  IErmesStorageAndCachingMessages<DataJson>? get(
-      IdConnectionType idConnectionType);
 }

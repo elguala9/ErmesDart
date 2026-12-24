@@ -25,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Migration: `repository.isClosed()` / `service.isClosed()` becomes
   `repository.isConnectionClosed` / `service.isConnectionClosed`.
 
+### Removed
+- Types with no users outside the package: the `signaling_types` family
+  (`SignalData`, `Signal`, `Response`, `OfferResponse`, `AnswerResponse`,
+  `ISignalInfo`, `SignalInfoOffer`, `SignalInfoAnswer`, `SignalInfo`),
+  `ErmesServiceInput` / `ErmesServiceInputGeneric`, `MessageDataGeneric`,
+  `ChunkMessageGeneric` and `CallbackOnMessageReceived`.
+
 ## [1.0.0] - 2024-12-24
 
 ### Added

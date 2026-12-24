@@ -62,7 +62,6 @@ This package provides all the interface definitions needed to implement the Erme
 ### Input Types
 
 #### Configuration Objects
-- `ErmesServiceInput`: Configure Ermes service instances
 - `IdHandlerInput`: Configure ID handlers
 - `ErmesWebrtcRepositoryInput`: Configure WebRTC settings
 
@@ -301,17 +300,6 @@ final idHandlerInput = IdHandlerRepositoryInput(
   max: 1000000,
 );
 final idHandler = idHandlerFactory.createRepository(idHandlerInput);
-
-// Configure service
-final serviceInput = ErmesServiceInput(
-  repository: myRepository,
-  idHandler: myIdHandler,
-  maxByte: 16384, // 16KB chunks
-  maxBuffer: 1048576, // 1MB buffer
-  ermesStorageAndCaching: myStorage,
-  missingMessagesCheckIntervalMs: 5000, // Check every 5 seconds
-  missingMessagesThreshold: 3, // Consider missing after 3 checks
-);
 ```
 
 ## Architecture

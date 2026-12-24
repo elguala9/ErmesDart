@@ -14,6 +14,29 @@ final class ServiceMessageNewKey extends ServiceMessage {
     this.endMessage,
   });
 
+  /// Builds a [ServiceMessageNewKey] from its JSON representation.
+  factory ServiceMessageNewKey.fromJson(Map<String, dynamic> json) {
+    final algorithmName = JsonReader.string(json, 'algorithm');
+    final algorithm = CryptoAlgorithm.values.asNameMap()[algorithmName];
+    if (algorithm == null) {
+      throw ErmesSerializationException(
+        'Unknown key algorithm: $algorithmName',
+      );
+    }
+    return ServiceMessageNewKey(
+      id: JsonReader.integer(json, 'id'),
+      algorithm: algorithm,
+      key: JsonReader.string(json, 'key'),
+      start: JsonReader.optionalDateTime(json, 'start'),
+      expiration: JsonReader.optionalDateTime(json, 'expiration'),
+      startMessage: JsonReader.optionalInteger(json, 'startMessage'),
+      endMessage: JsonReader.optionalInteger(json, 'endMessage'),
+    );
+  }
+
+  /// Wire value of the `reason` field.
+  static const String reason = 'newkey';
+
   /// Cryptographic algorithm for this key
   final CryptoAlgorithm algorithm;
 

@@ -3,11 +3,10 @@ library;
 
 import '../../../iermes.dart';
 
+/// Deserialisation is not part of this contract: Dart does not inherit
+/// factories or statics, so each implementation supplies its own decoder
+/// (for example through `ErmesStorageRepository`'s `fromJsonFactory`).
 abstract interface class StorageType {
-
-  factory StorageType.fromJson(Map<String, dynamic> _) =>
-      throw UnimplementedError('You need to implement this fromJson method');
-
   IdType get id;
   Map<String, dynamic> toJson();
   Map<String, dynamic> get json => toJson();

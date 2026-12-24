@@ -23,7 +23,7 @@ final class ServiceMessageVersion extends ServiceMessage {
     }
     final ack = json['ack'];
     return ServiceMessageVersion(
-      id: (json['id'] as num).toInt(),
+      id: JsonReader.integer(json, 'id'),
       version: ProtocolVersion.parse(raw),
       ack: ack is bool && ack,
     );

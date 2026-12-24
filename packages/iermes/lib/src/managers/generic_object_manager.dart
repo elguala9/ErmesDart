@@ -8,8 +8,7 @@ class GenericObjectManager<K, V> {
 
   /// Private constructor per il singleton generico
   GenericObjectManager._internal();
-  static final Map<String, GenericObjectManager<Object, Object>> _instances =
-      {};
+  static final Map<String, Object> _instances = {};
 
   final Map<K, V> _objects = {};
 
@@ -17,8 +16,13 @@ class GenericObjectManager<K, V> {
   /// Usa una chiave basata sui tipi per distinguere diverse combinazioni
   static GenericObjectManager<K, V> instance<K, V>() {
     final key = '${K}_$V';
-    return _instances.putIfAbsent(key, GenericObjectManager._internal)
-        as GenericObjectManager<K, V>;
+    final existing = _instances[key];
+    if (existing is GenericObjectManager<K, V>) {
+      return existing;
+    }
+    final created = GenericObjectManager<K, V>._internal();
+    _instances[key] = created;
+    return created;
   }
 
   /// Aggiunge o aggiorna un oggetto con la chiave fornita

@@ -51,10 +51,7 @@ abstract class _IErmesMessageControlPrivate {
 /// This interface handles tracking of message IDs to detect gaps in the
 /// message sequence and request retransmission of missing messages.
 abstract class IErmesMessageControlRepository
-    implements _IErmesMessageControlPrivate {
-  /// Save the current state to persistent storage
-  Future<void> saveState();
-}
+    implements _IErmesMessageControlPrivate {}
 
 /// Service interface for message control
 ///

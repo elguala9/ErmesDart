@@ -16,7 +16,7 @@ class ErmesProtocolParameters {
   /// Returns the set fixed by [version]; throws [ErmesValidationException]
   /// for a version without a defined set.
   factory ErmesProtocolParameters.forVersion(ProtocolVersion version) {
-    if (version.major == 3 && version.minor == 0) {
+    if (version == ProtocolVersion.current) {
       return v3_0;
     }
     throw ErmesValidationException(
@@ -27,9 +27,9 @@ class ErmesProtocolParameters {
   /// Version 3.0 set (RFC section 7.5 table).
   static const ErmesProtocolParameters v3_0 = ErmesProtocolParameters(
     sessionKeyRotationMessages: 1000,
-    publicKeyRotationInterval: Duration(seconds: 86400),
+    publicKeyRotationInterval: Duration(days: 1),
     missingMessagesThreshold: 10,
-    retentionWindow: Duration(seconds: 3600),
+    retentionWindow: Duration(hours: 1),
   );
 
   /// Set of [ProtocolVersion.current].

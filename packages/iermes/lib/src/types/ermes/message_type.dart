@@ -1,9 +1,11 @@
-
-
+import '../../exceptions/ermes_exception.dart';
+import '../common/json_reader.dart';
 import '../common/storage_types.dart';
 import '../service/service_messages.dart';
 import 'message_enums.dart';
 import 'messages.dart';
+
+part 'message_type_variants.dart';
 
 /// Union type for all possible message types
 /// Using sealed class pattern for type-safe pattern matching
@@ -14,14 +16,14 @@ sealed class MessageType implements IErmesSerializable, StorageType {
   /// Builds the matching [MessageType] subtype from JSON by its `type` tag.
   // MANUAL SERIALIZATION: Sealed class dispatch
   factory MessageType.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String?;
-    final message = json['message'] as Map<String, dynamic>;
+    final type = JsonReader.string(json, 'type');
+    final message = JsonReader.map(json, 'message');
 
     return switch (type) {
       'data' => MessageType.data(MessageData.fromJson(message)),
       'chunk' => MessageType.chunk(ChunkMessage.fromJson(message)),
       'service' => MessageType.service(ServiceMessage.fromJson(message)),
-      _ => throw ArgumentError('Unknown message type: $type'),
+      _ => throw ErmesSerializationException('Unknown message type: $type'),
     };
   }
 
@@ -92,64 +94,4 @@ sealed class MessageType implements IErmesSerializable, StorageType {
           'message': message.toJson(),
         },
       };
-}
-
-/// Concrete [MessageType] variant wrapping a [MessageData].
-class _MessageTypeData extends MessageType {
-  const _MessageTypeData(this.message);
-  /// The wrapped data message.
-  final MessageData message;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is _MessageTypeData &&
-          runtimeType == other.runtimeType &&
-          message == other.message;
-
-  @override
-  int get hashCode => Object.hash(runtimeType, message);
-
-  @override
-  String toString() => 'MessageType.data($message)';
-}
-
-/// Concrete [MessageType] variant wrapping a [ChunkMessage].
-class _MessageTypeChunk extends MessageType {
-  const _MessageTypeChunk(this.message);
-  /// The wrapped chunk message.
-  final ChunkMessage message;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is _MessageTypeChunk &&
-          runtimeType == other.runtimeType &&
-          message == other.message;
-
-  @override
-  int get hashCode => Object.hash(runtimeType, message);
-
-  @override
-  String toString() => 'MessageType.chunk($message)';
-}
-
-/// Concrete [MessageType] variant wrapping a [ServiceMessage].
-class _MessageTypeService extends MessageType {
-  const _MessageTypeService(this.message);
-  /// The wrapped service message.
-  final ServiceMessage message;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is _MessageTypeService &&
-          runtimeType == other.runtimeType &&
-          message == other.message;
-
-  @override
-  int get hashCode => Object.hash(runtimeType, message);
-
-  @override
-  String toString() => 'MessageType.service($message)';
 }

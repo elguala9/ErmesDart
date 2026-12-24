@@ -50,7 +50,7 @@ abstract class IErmesSignalingRepository<SignalMessageType>
   /// Returns the owner's signal message
   Future<SignalMessageType> getSignalOwner();
 
-    /// Retrieve the last received signal
+  /// Retrieve the last received signal
   ///
   /// Returns the signal or null if none received yet
   Future<ISignalErmes?> getLastSignal();
@@ -86,7 +86,7 @@ abstract class IErmesSignalingService implements _IErmesSignalingPrivate {
   /// [callback] Function to call when a signal is received
   void onSignal(OnSignalCreateSocketCallback callback);
 
-    /// Retrieve the last received signal
+  /// Retrieve the last received signal
   ///
   /// Returns the signal or null if none received yet
   Future<ISignalErmes> getLastSignal();

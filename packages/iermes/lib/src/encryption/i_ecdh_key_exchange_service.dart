@@ -1,13 +1,12 @@
 
 import 'package:cryptdart/interfaces/i_simmetric.dart';
 
-/// Interface for serializable ECDH private key
+/// Interface for an ECDH key exchange participant
 ///
-/// Represents a P-256 elliptic curve private key with serialization
+/// Represents a P-256 elliptic curve key pair with serialization
 /// capabilities. Implementations should provide secure key material handling
 /// and serialization/deserialization.
 abstract class IECDHKeyExchangeService {
-
   /// Serialize to string format for storage/transmission
   ///
   /// Returns a string representation suitable for storage or transmission.
@@ -16,21 +15,8 @@ abstract class IECDHKeyExchangeService {
   String serialize();
 
   /// Generate a new ISymmetric for encryption
-  ISymmetric generateISymmetric(String serialization);
-
-  /// Generate ECDH key exchange service from serialized string
   ///
-  /// Factory method that deserializes a previously serialized key exchange
-  /// service. Implementations should provide this static method to restore key
-  /// material from a serialized format. Throws [FormatException] if
-  /// deserialization fails.
-  static IECDHKeyExchangeService generateFromSerialize(
-    String serialization,
-  ) {
-    throw UnimplementedError(
-      'Subclasses must implement generateFromSerialize',
-    );
-  }
-
- 
+  /// [peerSerialization] The remote peer's serialized key exchange data,
+  /// as returned by its [serialize]
+  ISymmetric generateISymmetric(String peerSerialization);
 }

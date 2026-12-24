@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import '../common/json_reader.dart';
 import '../common/storage_types.dart';
 import '../common/type_aliases.dart';
 import '../converters/uint8list_converter.dart';
@@ -24,12 +25,12 @@ class MessageRootStorage extends MessageRoot implements StorageType {
   factory MessageRootStorage.fromJson(Map<String, dynamic> json) {
     final baseMessageRoot = MessageRoot.fromJson(json);
     return MessageRootStorage(
-      id: json['id'] as IdType,
+      id: JsonReader.integer(json, 'id'),
       messageSerialized: baseMessageRoot.messageSerialized,
       messageJson: baseMessageRoot.messageJson,
       integrityCheckValue: baseMessageRoot.integrityCheckValue,
       digest: baseMessageRoot.digest,
-      storedAtMs: json['storedAt'] as int?,
+      storedAtMs: JsonReader.optionalInteger(json, 'storedAt'),
       envelope: _envelopeFromJson(json['envelope']),
     );
   }

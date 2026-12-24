@@ -10,15 +10,14 @@ final class ServiceMessageNewPubKey extends ServiceMessage {
 
   /// Builds a [ServiceMessageNewPubKey] from its JSON representation.
   factory ServiceMessageNewPubKey.fromJson(Map<String, dynamic> json) {
-    final key = json['key'];
-    if (key is! String || key.isEmpty) {
-      throw ArgumentError('newpubkey requires a non-empty "key"');
+    final key = JsonReader.string(json, 'key');
+    if (key.isEmpty) {
+      throw ErmesSerializationException('newpubkey requires a non-empty "key"');
     }
-    final id = json['id'];
-    if (id is! num) {
-      throw ArgumentError('newpubkey requires a numeric "id"');
-    }
-    return ServiceMessageNewPubKey(id: id.toInt(), key: key);
+    return ServiceMessageNewPubKey(
+      id: JsonReader.integer(json, 'id'),
+      key: key,
+    );
   }
 
   /// Wire value of the `reason` field.
