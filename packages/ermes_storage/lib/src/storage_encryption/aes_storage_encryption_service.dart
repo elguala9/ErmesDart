@@ -43,17 +43,26 @@ class AesStorageEncryptionService implements IStorageEncryptionService {
       return data;
     }
 
-    final ciphertext = base64Decode(data[_dataField] as String);
+    final encoded = data[_dataField];
+    if (encoded is! String) {
+      throw ErmesStorageException(
+        'Encrypted payload data field is not a string',
+      );
+    }
+    final ciphertext = base64Decode(encoded);
     final plainBytes = _cipher.decrypt(Uint8List.fromList(ciphertext));
     final jsonStr = utf8.decode(plainBytes);
 
-    return jsonDecode(jsonStr) as Map<String, dynamic>;
+    final decoded = jsonDecode(jsonStr);
+    if (decoded is! Map<String, dynamic>) {
+      throw ErmesStorageException('Decrypted payload is not a JSON object');
+    }
+    return decoded;
   }
 
   /// Builds an AES cipher from the given 256-bit key.
   static ICipher _createAesCipher(Uint8List key256) {
-    final keyHex =
-        key256.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final keyHex = bytesToHex(key256);
     const inputCipher = InputCipher(parent: InputExpirationBase());
     final inputSymmetric =
         InputSymmetricCipher(parent: inputCipher, key: keyHex);

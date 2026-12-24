@@ -2,6 +2,7 @@ import 'package:iermes/iermes.dart';
 
 import 'cache_eviction_strategy.dart';
 import 'caching_mode.dart';
+import 'ermes_storage_defaults.dart';
 
 export 'caching_mode.dart' show CachingMode;
 
@@ -14,23 +15,24 @@ class ErmesStorageAndCaching<DataJson extends StorageType>
   ErmesStorageAndCaching(
     IErmesStorageRepository<DataJson> storageService,
     IErmesCachingService<DataJson> cachingService, {
-    int maxNumberOfElementCached = 100,
+    int maxNumberOfElementCached = ErmesStorageDefaults.maxCachedElements,
     CachingMode cachingMode = CachingMode.fifo,
-  }) {
-    storage = storageService;
-    caching = cachingService;
-    final opts = ErmesCachingServiceOptions(
-      maxNumberOfElementCached: maxNumberOfElementCached,
-      cachingMode: cachingMode,
-    );
-    _eviction = CacheEvictionStrategy<DataJson>(cachingService, opts);
-  }
+  }) : storage = storageService,
+       caching = cachingService,
+       _eviction = CacheEvictionStrategy<DataJson>(
+         cachingService,
+         ErmesCachingServiceOptions(
+           maxNumberOfElementCached: maxNumberOfElementCached,
+           cachingMode: cachingMode,
+         ),
+       );
 
   /// The persistent storage backend.
-  late IErmesStorageRepository<DataJson> storage;
+  final IErmesStorageRepository<DataJson> storage;
+
   /// The in-memory cache layer.
-  late IErmesCachingService<DataJson> caching;
-  late CacheEvictionStrategy<DataJson> _eviction;
+  final IErmesCachingService<DataJson> caching;
+  final CacheEvictionStrategy<DataJson> _eviction;
 
   /// Persists all currently cached items to storage.
   @override

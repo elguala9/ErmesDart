@@ -8,11 +8,9 @@ import '../storage_implementation/ermes_symmetric_key_service.dart';
 IErmesSymmetricKeyRepository createErmesSymmetricKeyRepository(
   IWorkDb db, {
   String collection = ErmesSymmetricKeyRepository.defaultCollection,
-}) =>
-    ErmesSymmetricKeyRepository(db, collection);
+}) => ErmesSymmetricKeyRepository(db, collection);
 
 /// Creates a service for managing symmetric keys
 IErmesSymmetricKeyService createErmesSymmetricKeyService(
   IErmesSymmetricKeyRepository repo,
-) =>
-    ErmesSymmetricKeyService(repo);
+) => ErmesSymmetricKeyService(repo);

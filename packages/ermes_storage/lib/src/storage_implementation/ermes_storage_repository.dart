@@ -1,10 +1,11 @@
-
-import 'dart:async';
+import 'dart:math';
 
 import 'package:iermes/iermes.dart';
 import 'package:work_db/work_db.dart';
 
-/// Repository generico per lo storage persistente con work_db
+import '../ermes_storage_defaults.dart';
+
+/// Generic repository for persistent storage backed by work_db.
 
 class ErmesStorageRepository<DataJson extends StorageType>
     extends IErmesStorageRepository<DataJson> {
@@ -15,17 +16,16 @@ class ErmesStorageRepository<DataJson extends StorageType>
     String collection = defaultCollection,
     DataJson Function(Map<String, dynamic>)? fromJsonFactory,
     IStorageEncryptionService? encryptionService,
-  ])  : _collection = collection,
-        _fromJsonFactory = fromJsonFactory,
-        _encryptionService = encryptionService {
-    _db = db;
-    _numberOfElements = 0;
-  }
+  ]) : _collection = collection,
+       _fromJsonFactory = fromJsonFactory,
+       _encryptionService = encryptionService,
+       _db = db;
 
   /// Default collection name used when none is provided.
-  static const String defaultCollection = 'ermes_messages';
+  static const String defaultCollection =
+      ErmesStorageDefaults.messagesCollection;
 
-  late IWorkDb _db;
+  final IWorkDb _db;
   int _numberOfElements = 0;
   final String _collection;
   final DataJson Function(Map<String, dynamic>)? _fromJsonFactory;
@@ -36,24 +36,19 @@ class ErmesStorageRepository<DataJson extends StorageType>
 
   /// Stores [data], serializing the write behind any in-flight store.
   @override
-  Future<void> store(DataJson data) async {
-    final completer = Completer<void>();
-    _storeQueue = _storeQueue.then((_) async {
-      try {
-        await _storeInternal(data);
-        completer.complete();
-      } catch (e) {
-        completer.completeError(e);
-      }
-    }).catchError((_) {});
-    await completer.future;
+  Future<void> store(DataJson data) {
+    final write = _storeQueue.then((_) => _storeInternal(data));
+    // Keep the queue alive after a failed write; the error still reaches the
+    // caller through [write].
+    _storeQueue = write.catchError((_) {});
+    return write;
   }
 
   /// Performs the actual persistence, applying encryption and tracking count.
   Future<void> _storeInternal(DataJson data) async {
-    final id = _extractId(data);
+    final id = data.id;
 
-    var serializedData = _toMap(data);
+    var serializedData = data.json;
     if (_encryptionService != null) {
       serializedData = _encryptionService.encrypt(serializedData);
     }
@@ -83,14 +78,17 @@ class ErmesStorageRepository<DataJson extends StorageType>
     );
 
     if (result != null) {
-      var deserializedData = Map<String, dynamic>.from(result.item as Map);
+      var deserializedData = Map<String, dynamic>.from(result.item);
       if (_encryptionService != null) {
         deserializedData = _encryptionService.decrypt(deserializedData);
       }
-      if (_fromJsonFactory != null) {
-        return _fromJsonFactory(deserializedData);
+      final fromJsonFactory = _fromJsonFactory;
+      if (fromJsonFactory == null) {
+        throw ErmesStorageException(
+          'No fromJsonFactory supplied for collection $_collection',
+        );
       }
-      return StorageType.fromJson(deserializedData) as DataJson;
+      return fromJsonFactory(deserializedData);
     }
     return null;
   }
@@ -103,9 +101,7 @@ class ErmesStorageRepository<DataJson extends StorageType>
 
     if (existingItem != null) {
       await _db.delete(itemId);
-      _numberOfElements = (_numberOfElements - 1)
-          .clamp(0, double.infinity)
-          .toInt();
+      _numberOfElements = max(0, _numberOfElements - 1);
       return true;
     }
     return false;
@@ -126,9 +122,16 @@ class ErmesStorageRepository<DataJson extends StorageType>
   @override
   Future<List<IdType>> listOfIds() async {
     final itemIds = await _db.getItemsInCollection(_collection);
-    return itemIds
-        .map((id) => int.tryParse(id) ?? 0)
-        .toList();
+    return itemIds.map(_parseId).toList();
+  }
+
+  /// Parses a stored item key as an integer id, throwing when not numeric.
+  IdType _parseId(String key) {
+    final parsed = int.tryParse(key);
+    if (parsed == null) {
+      throw ErmesStorageException('Stored item key "$key" is not a numeric id');
+    }
+    return parsed;
   }
 
   /// Clears the entire database and resets the element count.
@@ -137,10 +140,4 @@ class ErmesStorageRepository<DataJson extends StorageType>
     await _db.clearDatabase();
     _numberOfElements = 0;
   }
-
-  /// Extract ID from StorageType
-  IdType _extractId(DataJson data) => data.id;
-
-  /// Convert StorageType to Map<String, dynamic>
-  Map<String, dynamic> _toMap(DataJson data) => data.json;
 }

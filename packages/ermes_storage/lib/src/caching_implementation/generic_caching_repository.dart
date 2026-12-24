@@ -1,11 +1,15 @@
 import 'package:iermes/iermes.dart';
 
+import '../ermes_storage_defaults.dart';
+
 /// In-memory cache repository keyed by an arbitrary ID and data type, evicting
 /// the oldest entry when the maximum buffer size is exceeded.
 class GenericCachingRepository<TId, TData>
     implements IGenericCachingRepository<TId, TData> {
   /// Creates a repository holding at most [maxBuffer] elements.
-  GenericCachingRepository([this.maxBuffer = 1000]);
+  GenericCachingRepository([
+    this.maxBuffer = ErmesStorageDefaults.genericMaxBuffer,
+  ]);
 
   /// Maximum number of elements retained before the oldest is evicted.
   final int maxBuffer;

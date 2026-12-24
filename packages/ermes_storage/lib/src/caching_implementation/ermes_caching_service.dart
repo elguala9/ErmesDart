@@ -1,15 +1,12 @@
-
 import 'package:iermes/iermes.dart';
 
-/// Service che gestisce il caching dei messaggi
-
+/// Service that manages the caching of messages.
 class ErmesCachingService<DataJson extends StorageType>
     extends IErmesCachingService<DataJson> {
   /// Creates a caching service delegating to the given repository.
-  ErmesCachingService(IErmesCachingRepository<DataJson> repo) {
-    _repo = repo;
-  }
-  late IErmesCachingRepository<DataJson> _repo;
+  ErmesCachingService(this._repo);
+
+  final IErmesCachingRepository<DataJson> _repo;
 
   /// Stores [data] in the underlying cache repository.
   @override
@@ -33,16 +30,9 @@ class ErmesCachingService<DataJson extends StorageType>
 
   /// Returns the IDs of all cached elements.
   @override
-  Future<List<IdType>> listOfIds() async {
-    final ids = await _repo.listOfIds();
-    return ids.cast<IdType>();
-  }
+  Future<List<IdType>> listOfIds() => _repo.listOfIds();
 
   /// Releases the service and destroys the underlying repository.
   @override
-  Future<void> destroy() async {
-    await _repo.destroy();
-    // Nulliamo il riferimento per indicare la distruzione
-    // (In Dart non è strettamente necessario, il GC farà il resto)
-  }
+  Future<void> destroy() => _repo.destroy();
 }

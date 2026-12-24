@@ -1,32 +1,31 @@
-
 import 'package:iermes/iermes.dart';
 import 'package:work_db/work_db.dart';
 
-import '../caching_implementation/ermes_caching_repository.dart';
-import '../caching_implementation/ermes_caching_service.dart';
 import '../ermes_storage_and_caching.dart';
+import '../ermes_storage_defaults.dart';
+import 'ermes_caching_factories.dart';
 import 'ermes_storage_factories.dart';
 
-/// Crea un sistema combinato di storage e caching
-
+/// Creates a combined storage and caching system.
 IErmesStorageAndCaching<T> createErmesStorageAndCaching<T extends StorageType>(
   IWorkDb db, {
-  String collection = 'ermes_messages',
-  int maxNumberOfElementCached = 100,
+  String collection = ErmesStorageDefaults.messagesCollection,
+  int maxNumberOfElementCached = ErmesStorageDefaults.maxCachedElements,
   CachingMode cachingMode = CachingMode.fifo,
 }) {
-  // Crea il repository e il service di storage
+  // Create the storage repository and service.
   final storageRepo = createErmesStorageRepository<T>(
     db,
     collection: collection,
   );
   final storageService = createErmesStorageService(storageRepo);
 
-  // Crea il repository e il service di caching
-  final cachingRepo = ErmesCachingRepository<T>(maxNumberOfElementCached);
-  final cachingService = ErmesCachingService<T>(cachingRepo);
+  // Create the caching repository and service.
+  final cachingService = createErmesCachingService<T>(
+    createErmesCachingRepository<T>(maxNumberOfElementCached),
+  );
 
-  // Crea e ritorna il sistema combinato di storage e caching
+  // Create and return the combined storage and caching system.
   return ErmesStorageAndCaching<T>(
     storageService,
     cachingService,

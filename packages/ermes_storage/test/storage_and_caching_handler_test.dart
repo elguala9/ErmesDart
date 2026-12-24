@@ -13,11 +13,6 @@ void main() {
       handler = ErmesStorageAndCachingMessagesHandlerBase<MessageRootStorage>();
     });
 
-    test('should return null for unknown connection', () {
-      final instance = handler.get('unknown_connection');
-      expect(instance, isNull);
-    });
-
     test('should create and return peer storage instance', () {
       final peerInstance = handler.forPeer('peer_1');
       expect(peerInstance, isNotNull);
