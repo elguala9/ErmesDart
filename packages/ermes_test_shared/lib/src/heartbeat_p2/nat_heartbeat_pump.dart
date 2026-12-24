@@ -1,6 +1,3 @@
-// stdout is the test transport in CI; printing is intentional.
-// ignore_for_file: avoid_print
-
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -9,6 +6,7 @@ import 'package:iermes/iermes.dart';
 
 import '../bootstrap/message_envelope.dart';
 import '../bootstrap/nat_test_protocol.dart';
+import '../config/nat_log.dart';
 
 /// Sends `testData` heartbeats to a peer and tracks which sequence numbers were
 /// acknowledged, so the P1 reconnection engines can reason about loss and link
@@ -81,7 +79,7 @@ class HeartbeatPump {
     try {
       await _orc.send(env.encode(), _peer);
     } on Object catch (e) {
-      print('[$tag] heartbeat seq=$seq send failed (link down?): $e');
+      natLog('[$tag] heartbeat seq=$seq send failed (link down?): $e');
     }
   }
 

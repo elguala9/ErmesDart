@@ -1,6 +1,3 @@
-// stdout is the test transport in CI; printing is intentional.
-// ignore_for_file: avoid_print
-
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -11,6 +8,7 @@ import 'package:iermes/iermes.dart';
 import '../bootstrap/message_envelope.dart';
 import '../bootstrap/nat_test_protocol.dart';
 import '../config/nat_config.dart';
+import '../config/nat_log.dart';
 import '../config/nat_rendezvous.dart';
 import '../config/nat_verbose.dart';
 
@@ -87,14 +85,14 @@ class NatSignalCipherExchange {
     try {
       await orc.send(env.encode(), peer);
     } on Object catch (e) {
-      print('[$tag] send failed: $e');
+      natLog('[$tag] send failed: $e');
     }
   }
 
   /// Waits for the peer ready, sends the encrypted burst, waits for all ACKs,
   /// verifies them, reports the metric and ends the tests.
   Future<void> _runInitiator() async {
-    print('[$tag] Signal cipher active; waiting for peer ready...');
+    natLog('[$tag] Signal cipher active; waiting for peer ready...');
     await _ready.future.timeout(NatTestProtocol.readyTimeout);
     await _sendBurst();
     await _done.future.timeout(NatTestProtocol.ackTimeout);
@@ -102,7 +100,7 @@ class NatSignalCipherExchange {
     // Every ack proves the peer decoded (i.e. decrypted) a testData, so
     // `messages == messageCount` (enforced by _verify above) IS the decrypt
     // proof - no separate tautological `decryptOk` flag.
-    print(
+    natLog(
       '[$tag] METRIC: signal-cipher signalCipher=true '
       'messages=${_acked.length}',
     );
@@ -115,14 +113,12 @@ class NatSignalCipherExchange {
   Future<void> _runResponder() async {
     final pings = _startReadyPings();
     try {
-      await _finished.future.timeout(
-        NatTestProtocol.responderExchangeTimeout,
-      );
+      await _finished.future.timeout(NatTestProtocol.responderExchangeTimeout);
     } finally {
       pings.cancel();
     }
     _verify(_received, 'testData');
-    print('[$tag] Signal-encrypted sequence received and acknowledged.');
+    natLog('[$tag] Signal-encrypted sequence received and acknowledged.');
     await _shutdown();
   }
 
@@ -139,5 +135,4 @@ Future<void> runSignalCipherScenario(
   String peer, {
   required NatRole role,
   required String tag,
-}) =>
-    NatSignalCipherExchange(orc, peer, role: role, tag: tag).run();
+}) => NatSignalCipherExchange(orc, peer, role: role, tag: tag).run();

@@ -1,6 +1,3 @@
-// stdout is the test transport in CI; printing is intentional.
-// ignore_for_file: avoid_print
-
 import 'dart:async';
 
 import 'package:ermes_signaling/ermes_signaling.dart' show BookData;
@@ -8,6 +5,7 @@ import 'package:iermes/iermes.dart';
 
 import '../bootstrap/message_envelope.dart';
 import '../bootstrap/nat_test_protocol.dart';
+import '../config/nat_log.dart';
 import 'nat_cipher_session.dart';
 
 /// Race-free ECDH handshake shared by the encrypted and rekey scenarios.
@@ -62,7 +60,7 @@ class NatCipherHandshake {
   /// Drives the handshake to completion (both sides can encrypt) or throws
   /// once [NatTestProtocol.handshakeBudget] elapses.
   Future<void> run() async {
-    print('[$tag] Cipher handshake: exchanging ECDH public keys...');
+    natLog('[$tag] Cipher handshake: exchanging ECDH public keys...');
     final sw = Stopwatch()..start();
     var linger = 0;
     while (true) {
@@ -95,7 +93,7 @@ class NatCipherHandshake {
       if (_session.encryptReady) {
         linger++;
         if (linger >= NatTestProtocol.handshakeLingerFrames) {
-          print('[$tag] Cipher handshake complete.');
+          natLog('[$tag] Cipher handshake complete.');
           return;
         }
       }
@@ -109,7 +107,7 @@ class NatCipherHandshake {
     try {
       await _orc.send(env.encode(), _peer);
     } on Object catch (e) {
-      print('[$tag] handshake frame send failed (link settling?): $e');
+      natLog('[$tag] handshake frame send failed (link settling?): $e');
     }
   }
 }

@@ -64,7 +64,6 @@ class Ipv6PeerConfig {
   String get selfId => selfKeyPair.publicKey;
 
   /// The other side's IdSignaling.
-  String get peerId => role == 'a'
-      ? NostrTestKeys.testPublicKey2
-      : NostrTestKeys.testPublicKey1;
+  String get peerId =>
+      role == 'a' ? NostrTestKeys.testPublicKey2 : NostrTestKeys.testPublicKey1;
 }

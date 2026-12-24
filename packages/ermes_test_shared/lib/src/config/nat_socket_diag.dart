@@ -1,8 +1,7 @@
-// stdout is the test transport in CI; printing is intentional.
-// ignore_for_file: avoid_print
-
 import 'package:stun_shsp/stun_shsp.dart'
     show IShspSocket, IShspSocketMigratable, RegistryManager;
+
+import 'nat_log.dart';
 
 /// Sockets already wired with the error/close loggers, so a socket swapped in
 /// by a migration gets its own loggers exactly once.
@@ -21,10 +20,10 @@ void watchShspSocket(String tag, {String key = 'default'}) {
       continue;
     }
     socket.onError.register((err) {
-      print('[$tag] [SOCKET-DIAG] $name error -> socket closes: $err');
+      natLog('[$tag] [SOCKET-DIAG] $name error -> socket closes: $err');
     });
     socket.onClose.register((_) {
-      print('[$tag] [SOCKET-DIAG] $name closed');
+      natLog('[$tag] [SOCKET-DIAG] $name closed');
     });
   }
 }
@@ -42,17 +41,14 @@ void logShspSocketHealth(String tag, int attempt, {String key = 'default'}) {
                 'port=${_portOf(socket)})',
     );
   }
-  print('[$tag] [SOCKET-DIAG] attempt $attempt: ${parts.join(' ')}');
+  natLog('[$tag] [SOCKET-DIAG] attempt $attempt: ${parts.join(' ')}');
   watchShspSocket(tag, key: key);
 }
 
 List<(String, IShspSocket?)> _resolve(String key) {
   final registry = RegistryManager.instance;
   return [
-    (
-      'socket',
-      registry.tryGetInstance<IShspSocket>(key: key, subkey: 'ipv4'),
-    ),
+    ('socket', registry.tryGetInstance<IShspSocket>(key: key, subkey: 'ipv4')),
     (
       'migratable',
       registry.tryGetInstance<IShspSocketMigratable>(key: key, subkey: 'ipv4'),

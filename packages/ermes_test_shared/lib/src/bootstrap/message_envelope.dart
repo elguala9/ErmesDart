@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:iermes/iermes.dart';
+
 /// Wire message kinds exchanged between test peers over the punched link.
 enum DockerMsgType {
   /// Signals the sender is ready to begin the exchange.
@@ -62,17 +64,39 @@ class MessageEnvelope {
 
   /// Reconstructs an envelope from its [encode]d UTF-8/JSON byte form.
   factory MessageEnvelope.decode(Uint8List bytes) {
-    final map = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-    final type = DockerMsgType.values.firstWhere(
-      (e) => e.name == map['type'] as String,
-    );
+    final decoded = jsonDecode(utf8.decode(bytes));
+    if (decoded is! Map<String, dynamic>)
+      throw FormatException('envelope is not a JSON object', decoded);
+    return switch (decoded) {
+      {'type': final String name} => _fromFields(name, decoded),
+      _ => throw FormatException(
+        'envelope has no string "type" field',
+        decoded,
+      ),
+    };
+  }
+
+  static MessageEnvelope _fromFields(String name, Map<String, dynamic> map) {
+    final testName = switch (map['test']) {
+      final String value => value,
+      null => null,
+      _ => throw FormatException('envelope "test" must be a string', map),
+    };
+    final seq = switch (map['seq']) {
+      final int value => value,
+      null => null,
+      _ => throw FormatException('envelope "seq" must be an int', map),
+    };
+    final payload = switch (map['payload']) {
+      final String value => base64.decode(value),
+      null => null,
+      _ => throw FormatException('envelope "payload" must be a string', map),
+    };
     return MessageEnvelope(
-      type: type,
-      testName: map['test'] as String?,
-      seq: map['seq'] as int?,
-      payload: map['payload'] != null
-          ? base64.decode(map['payload'] as String)
-          : null,
+      type: DockerMsgType.values.firstWhere((e) => e.name == name),
+      testName: testName,
+      seq: seq,
+      payload: payload,
     );
   }
 
@@ -120,8 +144,7 @@ class MessageEnvelope {
   static String _hexPreview(Uint8List bytes) {
     const maxBytes = 16;
     final shown = bytes.length <= maxBytes ? bytes : bytes.sublist(0, maxBytes);
-    final hex =
-        shown.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ');
+    final hex = bytesToHex(shown, separator: ' ');
     return bytes.length <= maxBytes ? hex : '$hex …';
   }
 }

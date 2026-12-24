@@ -2,11 +2,11 @@
 // NAT as cone vs symmetric so a rendezvous failure can be attributed to our
 // code vs the network/infra WITHOUT guessing. stdout is the test transport in
 // CI; printing is intentional.
-// ignore_for_file: avoid_print
 
 import 'dart:io';
 
 import '../bootstrap/nat_stun_wire.dart';
+import 'nat_log.dart';
 
 export '../bootstrap/nat_stun_wire.dart' show StunAddress;
 
@@ -38,7 +38,7 @@ Future<void> runNatDiagnostics({required String tag}) async {
     _printVerdict(tag, local, e1, e2, e1b);
   } on Object catch (e) {
     sock?.close();
-    print('[$tag] [NAT-DIAG] failed: $e');
+    natLog('[$tag] [NAT-DIAG] failed: $e');
   }
 }
 
@@ -71,8 +71,10 @@ Future<StunAddress?> probeExternalAddress() async {
 }
 
 Future<InternetAddress?> _resolve(String host) async {
-  final addrs =
-      await InternetAddress.lookup(host, type: InternetAddressType.IPv4);
+  final addrs = await InternetAddress.lookup(
+    host,
+    type: InternetAddressType.IPv4,
+  );
   return addrs.isEmpty ? null : addrs.first;
 }
 
@@ -98,7 +100,7 @@ void _printVerdict(
   final overTime = (e1 == null || e1b == null)
       ? 'unknown'
       : (e1.port == e1b.port ? 'stable' : 'CHANGED');
-  print(
+  natLog(
     '[$tag] [NAT-DIAG] local=$local ext1=${_fmt(e1)} ext2=${_fmt(e2)} '
     'ext1b=${_fmt(e1b)} MAPPING=$mapping PORT-OVER-TIME=$overTime '
     'VERDICT=$verdict',

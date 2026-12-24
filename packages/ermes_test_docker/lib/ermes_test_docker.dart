@@ -11,6 +11,12 @@ export 'package:ermes_test_shared/ermes_test_shared.dart'
         OrcErmes,
         createDockerOrcErmes;
 
+export 'src/docker_constants.dart';
+export 'src/docker_log.dart';
+export 'src/docker_test_exception.dart';
 export 'src/docker_test_runner.dart';
+export 'src/peer_connect.dart';
+export 'src/peer_scenario.dart';
+export 'src/receiver_scenario.dart';
 export 'src/result_writer.dart';
 export 'src/test_result.dart';

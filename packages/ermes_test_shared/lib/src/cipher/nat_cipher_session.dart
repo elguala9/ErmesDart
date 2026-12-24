@@ -1,13 +1,11 @@
-// stdout is the test transport in CI; printing is intentional.
-// ignore_for_file: avoid_print
-
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cryptdart/cryptdart.dart'
     show ISymmetricCipher, SymmetricAlgorithm;
 import 'package:ermes_cipher/ermes_cipher.dart';
 import 'package:iermes/iermes.dart';
+
+import '../config/nat_log.dart';
 
 part 'nat_cipher_session_helpers.dart';
 
@@ -52,7 +50,7 @@ class NatCipherSession {
 
   /// Generates the ephemeral ECDH key pair. Call once before the handshake.
   Future<void> init() async {
-    _kx = await ECDHKeyExchangeService.generateNew() as ECDHKeyExchangeService;
+    _kx = await ECDHKeyExchangeService.generateNewService();
   }
 
   /// Our ECDH public key to publish to the peer (handshake frame payload).
@@ -67,7 +65,7 @@ class NatCipherSession {
     _shared = _deriveShared(peerPublicKey);
     _cipher.addDecryptCipher(_shared!);
     _decryptReady = true;
-    print('[$tag] Cipher: shared secret derived; decrypt cipher registered.');
+    natLog('[$tag] Cipher: shared secret derived; decrypt cipher registered.');
   }
 
   /// Registers the already-derived shared cipher for ENCRYPTION, so every
@@ -79,7 +77,7 @@ class NatCipherSession {
     }
     _cipher.addEncryptCipher(_shared!);
     _encryptReady = true;
-    print('[$tag] Cipher: encrypt cipher registered; sends now ciphertext.');
+    natLog('[$tag] Cipher: encrypt cipher registered; sends now ciphertext.');
   }
 
   /// Phase 1 of a rekey: generates a fresh AES key and returns its hex WITHOUT
@@ -87,7 +85,7 @@ class NatCipherSession {
   /// goes out under the old (peer-readable) key. Pair with
   /// [commitRotatedEncryptKey] once the peer has registered the new key.
   String rotateEncryptKeyDeferred() {
-    final newKeyHex = _randomAesKeyHex();
+    final newKeyHex = generateAesKeyHex();
     _pendingEncrypt = generateSymmetric(newKeyHex, SymmetricAlgorithm.aes);
     return newKeyHex;
   }
@@ -107,7 +105,7 @@ class NatCipherSession {
     }
     _shared = pending;
     _pendingEncrypt = null;
-    print('[$tag] Cipher: rotated encrypt key.');
+    natLog('[$tag] Cipher: rotated encrypt key.');
   }
 
   /// Registers a peer-rotated key (from a `newKey` frame) as a decrypt cipher
@@ -115,7 +113,7 @@ class NatCipherSession {
   void registerRotatedDecrypt(String keyHex) {
     final cipher = generateSymmetric(keyHex, SymmetricAlgorithm.aes);
     _cipher.addDecryptCipher(cipher);
-    print('[$tag] Cipher: registered rotated decrypt key.');
+    natLog('[$tag] Cipher: registered rotated decrypt key.');
   }
 
   /// Locally proves the registered cipher turns [plaintext] into ciphertext

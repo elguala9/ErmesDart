@@ -1,11 +1,10 @@
-// stdout is the test transport in CI; printing is intentional.
-// ignore_for_file: avoid_print
-
 import 'dart:async';
 import 'dart:io';
 
 import 'package:ermes_core/ermes_core.dart' show ErmesReceiveStats;
 import 'package:stun_shsp/stun_shsp.dart' show IShspTrafficTap, ShspTrafficTap;
+
+import 'nat_log.dart';
 
 /// Per-endpoint datagram counters seen by the SHSP socket.
 class _EndpointCounters {
@@ -56,10 +55,10 @@ class _NatTrafficTap implements IShspTrafficTap {
   /// Prints and clears the counters gathered since the last dump.
   void dump(String tag, String label) {
     if (_byEndpoint.isEmpty) {
-      print('[$tag] [TRAFFIC-DIAG] $label: no datagrams');
+      natLog('[$tag] [TRAFFIC-DIAG] $label: no datagrams');
     }
     for (final e in _byEndpoint.entries) {
-      print('[$tag] [TRAFFIC-DIAG] $label: ${e.key} ${e.value}');
+      natLog('[$tag] [TRAFFIC-DIAG] $label: ${e.key} ${e.value}');
     }
     _byEndpoint.clear();
   }
@@ -89,7 +88,7 @@ void logNatTrafficDiag(String tag, String label) {
   _tap.dump(tag, label);
   final stats = ErmesReceiveStats.active;
   if (stats != null) {
-    print('[$tag] [RECV-DIAG] $label: $stats');
+    natLog('[$tag] [RECV-DIAG] $label: $stats');
     stats.reset();
   }
 }

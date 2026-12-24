@@ -1,9 +1,10 @@
 // Verbose diagnostics for the NAT-traversal binaries. stdout is the test
 // transport in CI; printing is intentional.
-// ignore_for_file: avoid_print
 
 import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart' show RegistryManager;
+
+import 'nat_log.dart';
 
 /// One-line, human-readable summary of a signal: the peer's public
 /// endpoints (the STUN-discovered IP:port pairs it published to the relay)
@@ -29,9 +30,9 @@ Future<void> logOwnSignal(String tag) async {
     final repo = RegistryManager.instance
         .getInstance<IErmesSignalingRepository<ISignalErmes>>();
     final own = await repo.getSignalOwner();
-    print('[$tag] OWN SIGNAL (published to relay): ${describeSignal(own)}');
+    natLog('[$tag] OWN SIGNAL (published to relay): ${describeSignal(own)}');
   } on Object catch (e) {
-    print('[$tag] OWN SIGNAL not available yet: $e');
+    natLog('[$tag] OWN SIGNAL not available yet: $e');
   }
 }
 
@@ -42,12 +43,12 @@ Future<void> logOwnSignal(String tag) async {
 /// dial (old timestamp / dead port) from a live-but-filtered punch.
 Future<void> logDialedPeerSignal(String tag, String peer) async {
   try {
-    final server =
-        RegistryManager.instance.getInstance<IErmesSignalingServer>();
+    final server = RegistryManager.instance
+        .getInstance<IErmesSignalingServer>();
     final s = await server.getSignal(peer);
-    print('[$tag] DIALED PEER SIGNAL: ${describeSignal(s)}');
+    natLog('[$tag] DIALED PEER SIGNAL: ${describeSignal(s)}');
   } on Object catch (e) {
-    print('[$tag] DIALED PEER SIGNAL unavailable: $e');
+    natLog('[$tag] DIALED PEER SIGNAL unavailable: $e');
   }
 }
 
@@ -57,8 +58,7 @@ Future<void> logDialedPeerSignal(String tag, String peer) async {
 /// `getSignal` here poisons the signal cache and breaks `openConnection`).
 void installSignalListener(String tag) {
   RegistryManager.instance.getInstance<IErmesSignalingServer>().onSignal(
-    (sig) =>
-        print('[$tag] <~ SIGNAL pushed by relay: ${describeSignal(sig)}'),
+    (sig) => natLog('[$tag] <~ SIGNAL pushed by relay: ${describeSignal(sig)}'),
   );
 }
 

@@ -1,6 +1,3 @@
-// stdout is the test transport in CI; printing is intentional.
-// ignore_for_file: avoid_print
-
 part of 'nat_signal_cipher_exchange.dart';
 
 /// Handler installation, frame dispatch and cipher assertion of
@@ -12,14 +9,14 @@ extension _NatSignalCipherFrames on NatSignalCipherExchange {
     final handler = ErmesPeerCipherHandler();
     final cipher =
         handler.get(peerCipherKey(peer, ErmesConnectionContext.ipv4)) ??
-            handler.get(peerCipherKey(peer, ErmesConnectionContext.ipv6));
+        handler.get(peerCipherKey(peer, ErmesConnectionContext.ipv6));
     if (cipher == null || !cipher.hasEncryptCipher) {
       throw StateError(
         'No signal-derived encrypt cipher registered for $peer: the '
         'shared-secret path did not run',
       );
     }
-    print('[$tag] ${NatTestProtocol.cipherReadyMarker} signal cipher active.');
+    natLog('[$tag] ${NatTestProtocol.cipherReadyMarker} signal cipher active.');
   }
 
   /// Registers the message handler that decodes and dispatches frames from
@@ -32,7 +29,7 @@ extension _NatSignalCipherFrames on NatSignalCipherExchange {
       try {
         _onExchange(MessageEnvelope.decode(data));
       } on Object catch (e) {
-        print('[$tag] WARN: ignored undecodable frame (${data.length}B): $e');
+        natLog('[$tag] WARN: ignored undecodable frame (${data.length}B): $e');
       }
     });
   }
@@ -86,8 +83,10 @@ extension _NatSignalCipherFrames on NatSignalCipherExchange {
         payload: Uint8List.fromList([seq, seq + 1, 0xDE, 0xAD]),
       );
       await send(env);
-      print('[$tag] >> SENT (signal-encrypted) ${env.describe()} '
-          'to=${shortId(peer)}');
+      natLog(
+        '[$tag] >> SENT (signal-encrypted) ${env.describe()} '
+        'to=${shortId(peer)}',
+      );
     }
   }
 

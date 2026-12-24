@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'docker_log.dart';
 import 'test_result.dart';
 
 /// Persists a [SuiteResult] as indented JSON into the configured directory.
@@ -21,7 +22,6 @@ class ResultWriter {
     final file = File('$outputDir/${result.peer}_result.json');
     final json = const JsonEncoder.withIndent('  ').convert(result.toJson());
     await file.writeAsString(json);
-    // ignore: avoid_print
-    print('[${result.peer.toUpperCase()}] Results written to ${file.path}');
+    dockerLog(result.peer, 'Results written to ${file.path}');
   }
 }

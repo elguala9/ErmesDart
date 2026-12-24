@@ -12,7 +12,7 @@ extension _NatCipherSessionHandler on NatCipherSession {
     if (existing != null) {
       return existing;
     }
-    final created = createErmesPeerCipher() as ErmesPeerCipher;
+    final created = createErmesPeerCipher();
     handler.set(key, created);
     return created;
   }
@@ -26,14 +26,6 @@ extension _NatCipherSessionHandler on NatCipherSession {
         context,
         SymmetricAlgorithm.aes,
       );
-}
-
-/// Generates a random 256-bit AES key as a lowercase hex string.
-String _randomAesKeyHex() {
-  // Same 256-bit AES key generation the core's ErmesPeerKeyRotator uses.
-  final random = Random.secure();
-  final keyBytes = List<int>.generate(32, (_) => random.nextInt(256));
-  return keyBytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 }
 
 /// Returns true when [needle] appears as a contiguous subsequence of

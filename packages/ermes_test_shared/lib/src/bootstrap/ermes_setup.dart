@@ -28,23 +28,19 @@ class DockerErmesConfig {
   /// Builds a config from environment variables, substituting sensible
   /// defaults (placeholder pubkeys, coturn host, default relay) when absent.
   factory DockerErmesConfig.fromEnv() => DockerErmesConfig(
-        pubkey: Platform.environment['NOSTR_PUBKEY'] ?? '',
-        privkey: Platform.environment['NOSTR_PRIVKEY'] ?? '',
-        stunHost: Platform.environment['STUN_HOST'] ?? 'coturn',
-        stunPort: int.parse(Platform.environment['STUN_PORT'] ?? '3478'),
-        shspPort: Platform.environment['SHSP_PORT'] != null
-            ? int.tryParse(Platform.environment['SHSP_PORT']!)
-            : null,
-        alicePubkey:
-            Platform.environment['ALICE_PUBKEY'] ?? 'a' * 64,
-        bobPubkey:
-            Platform.environment['BOB_PUBKEY'] ?? 'b' * 64,
-        charliePubkey:
-            Platform.environment['CHARLIE_PUBKEY'] ?? 'c' * 64,
-        relayUrls:
-            (Platform.environment['NOSTR_RELAYS'] ?? 'wss://relay.damus.io')
-                .split(','),
-      );
+    pubkey: Platform.environment['NOSTR_PUBKEY'] ?? '',
+    privkey: Platform.environment['NOSTR_PRIVKEY'] ?? '',
+    stunHost: Platform.environment['STUN_HOST'] ?? 'coturn',
+    stunPort: int.parse(Platform.environment['STUN_PORT'] ?? '3478'),
+    shspPort: Platform.environment['SHSP_PORT'] != null
+        ? int.tryParse(Platform.environment['SHSP_PORT']!)
+        : null,
+    alicePubkey: Platform.environment['ALICE_PUBKEY'] ?? 'a' * 64,
+    bobPubkey: Platform.environment['BOB_PUBKEY'] ?? 'b' * 64,
+    charliePubkey: Platform.environment['CHARLIE_PUBKEY'] ?? 'c' * 64,
+    relayUrls: (Platform.environment['NOSTR_RELAYS'] ?? 'wss://relay.damus.io')
+        .split(','),
+  );
 
   /// This peer's Nostr public key, also its IdSignaling.
   final String pubkey;
@@ -77,24 +73,27 @@ class DockerErmesConfig {
 /// Boots the full Ermes stack (STUN/SHSP, DI, signaling) from [config] and
 /// returns a connected [IOrcErmes] ready to open peer connections.
 Future<IOrcErmes<BookData>> createDockerOrcErmes(
-    DockerErmesConfig config) async {
+  DockerErmesConfig config,
+) async {
   final keyPair = NostrKeyPair(
     privateKey: config.privkey,
     publicKey: config.pubkey,
   );
 
   final orc = await initializeErmes(
-    keyPair: keyPair,
-    relayUrls: config.relayUrls,
-    // Binds the STUN/SHSP sockets and points the `ipv4` handler at the
-    // harness's coturn before anything performs a request.
-    initializeStunShsp: true,
-    stunHost: config.stunHost,
-    stunPort: config.stunPort,
-    // Open the Nostr relay WebSockets before any signal publish. Without
-    // this the client never connects and every setSignal fails with
-    // "All relays failed to publish".
-    connectSignaling: true,
+    injector: ErmesInjector(
+      keyPair: keyPair,
+      relayUrls: config.relayUrls,
+      // Binds the STUN/SHSP sockets and points the `ipv4` handler at the
+      // harness's coturn before anything performs a request.
+      initializeStunShsp: true,
+      stunHost: config.stunHost,
+      stunPort: config.stunPort,
+      // Open the Nostr relay WebSockets before any signal publish. Without
+      // this the client never connects and every setSignal fails with
+      // "All relays failed to publish".
+      connectSignaling: true,
+    ),
   );
   // Attach the socket error/close loggers as soon as the stack is up, and
   // report whether the socket already died during initialisation.

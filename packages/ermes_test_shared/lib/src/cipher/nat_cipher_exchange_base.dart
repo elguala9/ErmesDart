@@ -1,6 +1,3 @@
-// stdout is the test transport in CI; printing is intentional.
-// ignore_for_file: avoid_print
-
 import 'dart:async';
 
 import 'package:ermes_signaling/ermes_signaling.dart' show BookData;
@@ -9,6 +6,7 @@ import 'package:iermes/iermes.dart';
 import '../bootstrap/message_envelope.dart';
 import '../bootstrap/nat_test_protocol.dart';
 import '../config/nat_config.dart';
+import '../config/nat_log.dart';
 import '../config/nat_rendezvous.dart';
 import 'nat_cipher_handshake.dart';
 import 'nat_cipher_session.dart';
@@ -43,8 +41,12 @@ abstract class NatCipherExchangeBase {
   late final NatCipherSession session = NatCipherSession(peer, tag: tag);
 
   /// Drives the ECDH handshake using [session] before the exchange begins.
-  late final NatCipherHandshake handshake =
-      NatCipherHandshake(orc, peer, session, tag: tag);
+  late final NatCipherHandshake handshake = NatCipherHandshake(
+    orc,
+    peer,
+    session,
+    tag: tag,
+  );
 
   /// Whether this engine plays the initiator (role A) side.
   bool get isInitiator => role == NatRole.a;
@@ -55,7 +57,7 @@ abstract class NatCipherExchangeBase {
     await session.init();
     await _installHandler();
     if (isInitiator) {
-      print(
+      natLog(
         '[$tag] Startup grace '
         '${NatTestProtocol.initiatorStartupGrace.inSeconds}s...',
       );
@@ -80,7 +82,7 @@ abstract class NatCipherExchangeBase {
       } on Object catch (e) {
         // Pre-handshake frames (arriving before our decrypt cipher is armed)
         // legitimately fail to decode here; a warning, not a failure.
-        print('[$tag] WARN: ignored undecodable frame (${data.length}B): $e');
+        natLog('[$tag] WARN: ignored undecodable frame (${data.length}B): $e');
       }
     });
   }
@@ -93,7 +95,7 @@ abstract class NatCipherExchangeBase {
     try {
       await orc.send(env.encode(), peer);
     } on Object catch (e) {
-      print('[$tag] send failed: $e');
+      natLog('[$tag] send failed: $e');
     }
   }
 

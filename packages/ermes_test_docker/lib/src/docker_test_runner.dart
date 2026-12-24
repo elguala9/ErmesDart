@@ -1,3 +1,4 @@
+import 'docker_log.dart';
 import 'test_result.dart';
 
 /// Signature of an asynchronous test body executed by [DockerTestRunner].
@@ -17,31 +18,32 @@ class DockerTestRunner {
 
   /// Executes [fn] under the label [name], recording its duration and whether
   /// it passed, and logging the outcome to stdout.
+  ///
+  /// Every thrown object (exceptions, timeouts and errors such as TypeError)
+  /// is recorded as a failed result, so the suite always produces a complete
+  /// result file.
   Future<void> run(String name, TestFn fn) async {
     final sw = Stopwatch()..start();
+    String? error;
     try {
       await fn();
-      sw.stop();
-      _results.add(TestResult(
-        name: name,
-        passed: true,
-        durationMs: sw.elapsedMilliseconds,
-      ));
-      // ignore: avoid_print
-      print(
-        '[${peer.toUpperCase()}] PASS: $name (${sw.elapsedMilliseconds}ms)',
-      );
-    } on Exception catch (e) {
-      sw.stop();
-      _results.add(TestResult(
-        name: name,
-        passed: false,
-        durationMs: sw.elapsedMilliseconds,
-        error: e.toString(),
-      ));
-      // ignore: avoid_print
-      print('[${peer.toUpperCase()}] FAIL: $name -> $e');
+    } on Object catch (e) {
+      error = e.toString();
     }
+    sw.stop();
+    final durationMs = sw.elapsedMilliseconds;
+    _results.add(
+      TestResult(
+        name: name,
+        passed: error == null,
+        durationMs: durationMs,
+        error: error,
+      ),
+    );
+    dockerLog(
+      peer,
+      error == null ? 'PASS: $name (${durationMs}ms)' : 'FAIL: $name -> $error',
+    );
   }
 
   /// Builds the aggregated [SuiteResult] for all tests run so far.

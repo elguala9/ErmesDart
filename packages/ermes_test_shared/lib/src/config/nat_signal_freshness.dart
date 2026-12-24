@@ -1,8 +1,7 @@
-// stdout is the test transport in CI; printing is intentional.
-// ignore_for_file: avoid_print
-
 import 'package:iermes/iermes.dart';
 import 'package:stun_shsp/stun_shsp.dart' show RegistryManager;
+
+import 'nat_log.dart';
 
 /// Tolerated wall-clock skew, in seconds, between two peers' hosts when
 /// deciding whether a peer signal was published during this run.
@@ -53,8 +52,10 @@ Future<bool> awaitPeerSignalFromThisRun(
       // Peer has not published yet or transient relay failure — keep polling.
     }
     if (sw.elapsed >= grace) {
-      print('[$tag] No peer signal from this run after '
-          '${grace.inSeconds}s; dialing the latest one available.');
+      natLog(
+        '[$tag] No peer signal from this run after '
+        '${grace.inSeconds}s; dialing the latest one available.',
+      );
       return false;
     }
     await Future<void>.delayed(_freshSignalPoll);
