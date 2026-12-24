@@ -4,6 +4,7 @@ import 'package:iermes/iermes.dart';
 
 import '../serialization/ermes_message_decoder.dart';
 import '../serialization/serialization_helpers.dart';
+import '../service/ermes_sequence_sync.dart';
 import '../support/ermes_defaults.dart';
 import '../support/ermes_receive_stats.dart';
 import '../support/processed_hash_window_factory.dart';
@@ -40,16 +41,14 @@ class ErmesReadRepo with ErmesReadRepoListeners, ErmesReadRepoChunking {
       ),
       _callbackOnMessageProcessed = options.callbackOnMessageProcessed,
       _negotiation = options.versionNegotiation,
+      _sync = options.sequenceSync,
       chunkGroups = options.chunkGroups ??
           ErmesChunkGroups(maxTotalSize: options.maxMessageSize) {
     addServiceMessageListener(callbackServiceMessage);
-
     if (options.callbackOnDataArrived != null) {
       addOnDataArrivedListener(options.callbackOnDataArrived!);
     }
-
     _repository.addOnMessageDataListener(_handleMessageArrayBuffer);
-
     // Keyed per Connection (peer + family): ids are per family (RFC 2).
     storageMessageType =
         getErmesStorageAndCachingMessagesHandlerBaseMessageType()
@@ -83,6 +82,7 @@ class ErmesReadRepo with ErmesReadRepoListeners, ErmesReadRepoChunking {
   final Future<void> Function()? _callbackOnMessageProcessed;
   /// Optional version negotiation gating inbound envelopes.
   final IErmesVersionNegotiation? _negotiation;
+  final ErmesSequenceSync? _sync; // counterpart sequence restarts, RFC 5
 
   /// Wire-format entry point: decodes, deduplicates, dispatches.
   Future<void> _handleMessageArrayBuffer(SerializableDataType message) async {
@@ -106,7 +106,8 @@ class ErmesReadRepo with ErmesReadRepoListeners, ErmesReadRepoChunking {
             inner,
             processedHashes: _processedHashes,
           ) &&
-          (gate == null || await admitEnvelope(gate, decoded.version, inner))) {
+          (gate == null || await admitEnvelope(gate, decoded.version, inner)) &&
+          _admitSequence(inner.message)) {
         await _handleMessageType(inner);
       }
     } on Object catch (e) {
@@ -115,10 +116,12 @@ class ErmesReadRepo with ErmesReadRepoListeners, ErmesReadRepoChunking {
     }
   }
 
+  bool _admitSequence(MessageType message) =>
+      _sync?.admit(message, chunkGroups, _processedHashes) ?? true;
+
   /// Records, stores and dispatches a deserialized message by its type.
   Future<void> _handleMessageType(InternalMessage mess) async {
     final messageType = mess.type;
-
     ermesMessageControlService?.idArrived(mess.message.getId());
     unawaited(storageMessageType.store(mess.message));
 
@@ -129,9 +132,7 @@ class ErmesReadRepo with ErmesReadRepoListeners, ErmesReadRepoChunking {
       }
       return;
     }
-
     routeDataMessage(mess.message, messageType);
-
     if (_callbackOnMessageProcessed != null) {
       await _callbackOnMessageProcessed();
     }

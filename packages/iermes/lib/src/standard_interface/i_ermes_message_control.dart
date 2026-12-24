@@ -19,6 +19,11 @@ abstract class _IErmesMessageControlPrivate {
   /// highest id seen so far is a no-op
   void counterpartCurrentId(IdType id);
 
+  /// Restart tracking for a new counterpart id sequence (RFC section 5):
+  /// recorded gaps are dropped and [firstId] is the next id expected, ids
+  /// below it counting as received
+  void startFrom(IdType firstId);
+
   /// Request the IDs of messages that are missing
   ///
   /// Returns a list of message IDs that need to be retransmitted

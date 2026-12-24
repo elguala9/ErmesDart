@@ -50,6 +50,7 @@ import 'src/concrete_implementations/core/service/ermes_send_repo_bit_for_bit_te
 import 'src/concrete_implementations/core/service/ermes_service_array_request_test.dart';
 import 'src/concrete_implementations/core/service/ermes_service_features_test.dart';
 import 'src/concrete_implementations/core/service/ermes_service_retransmission_test.dart';
+import 'src/concrete_implementations/core/service/version/ermes_sequence_epoch_test.dart';
 import 'src/concrete_implementations/core/service/version/ermes_version_negotiation_test.dart';
 import 'src/concrete_implementations/core/service/version/ermes_version_negotiation_unit_test.dart';
 import 'src/concrete_implementations/core/signaling/book/ermes_book_impl_test.dart';
@@ -106,6 +107,7 @@ Future<void> main() async {
   testErmesServiceArrayRequest();
   testErmesGoneMessage();
   testErmesVersionNegotiation();
+  testErmesSequenceEpoch();
   testErmesVersionNegotiationUnits();
   testSerializationRegistry();
 

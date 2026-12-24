@@ -3,6 +3,7 @@ import 'package:stun_shsp/stun_shsp.dart';
 
 import '../repository/ermes_read_repo_gone.dart';
 import '../repository/ermes_repository_factory.dart';
+import '../service/ermes_sequence_epoch.dart';
 import '../service/ermes_service_factory.dart';
 import '../service/ermes_service_versioning.dart';
 import '../support/ermes_defaults.dart';
@@ -30,6 +31,7 @@ class ErmesPeerConfig {
     this.enableEncryption = true,
     this.versionNegotiation = const ErmesVersionNegotiationOptions(),
     this.chunkGroups,
+    this.sequenceEpoch,
   });
 
   /// Account ID of the remote peer
@@ -75,6 +77,9 @@ class ErmesPeerConfig {
 
   /// Reassembly groups kept across reconnects (RFC 5); null starts empty.
   final ErmesChunkGroups? chunkGroups;
+
+  /// Id sequence epochs kept across reconnects (RFC 5); null starts new.
+  final ErmesSequenceEpoch? sequenceEpoch;
 }
 
 /// Factory for creating and configuring ErmesPeer instances
@@ -123,6 +128,7 @@ class ErmesPeerFactory {
       config.missingMessagesCheckIntervalMs,
       versionNegotiation: config.versionNegotiation,
       chunkGroups: config.chunkGroups,
+      sequenceEpoch: config.sequenceEpoch,
     );
 
     // Step 3: Create and return the peer facade

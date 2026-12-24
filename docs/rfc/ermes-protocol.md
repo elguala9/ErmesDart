@@ -135,7 +135,35 @@ and any partially reassembled `refId` groups (§7.3) across the reconnect.
 A peer **MUST NOT** restart its `id` sequence or reuse an already issued
 `id` because of a reconnect. A new Connection, with fresh state, starts
 only when the Connection is explicitly closed or when the counterpart has
-restarted (detected through a new signal from it, §6.1).
+restarted.
+
+**Detecting a new sequence.** Each peer **SHOULD** identify its outbound `id`
+sequence with an **epoch**: a random string, unique with overwhelming
+probability, created together with the sequence. The epoch **MUST** stay the
+same as long as the sequence continues, reconnects included, and **MUST**
+change whenever the sequence restarts. It is announced in the version advert
+(§7.2) together with `firstId`. On receiving an advert, before recording the
+advert's own `id`, a peer compares its epoch with the last one accepted on
+this Connection:
+
+- **Same epoch:** the sequence continues, and `firstId` is ignored.
+- **New epoch:** the counterpart started a new sequence. The receiver **MUST**
+  discard its inbound state (gap record, partial `refId` groups, integrity
+  values remembered for deduplication on an earlier sequence) and **MUST**
+  treat every id below `firstId` as already received (§9.1). It **MUST NOT**
+  reset its own outbound sequence or change its own epoch.
+- **An epoch already replaced by a newer one:** a late datagram; the advert
+  **MUST** be ignored.
+
+`firstId` is the next id the sender would issue when the transport was opened
+or, when a new counterpart epoch is detected on a transport already in use, at
+that moment. Messages sent before a counterpart restart and never received by
+it are therefore not recovered; the application is responsible for them.
+
+If the counterpart advertises no epoch, a peer **MAY** infer a restart from a
+signal carrying a different encryption public key. This is only a heuristic:
+it misses a restart that keeps the key or uses none, and it mistakes a key
+rotation (§8.6) for a restart. It **MUST NOT** be used once an epoch is known.
 
 ## 6. Signaling / Rendezvous (MAY)
 
@@ -363,7 +391,7 @@ The body (the value of the `message` field) **MUST** be one of:
   | `newpubkey`   | Public-key rotation (§8.6)       | `key` |
   | *(see note)*  | Array request (§9.3)             | `arrayId` |
   | `gone`        | Retransmission unavailable (§10.2) | `arrayId` |
-  | `v`           | Version advert (§7.1)            | `version`, `ack` |
+  | `v`           | Version advert (§7.1)            | `version`, `ack`, `epoch`, `firstId` |
 
   A sender **SHOULD** tag an array-request with a distinct `reason` (e.g.
   `array`); a receiver **SHOULD** recognize an array-request primarily by
@@ -374,7 +402,11 @@ The body (the value of the `message` field) **MUST** be one of:
   to send first on a new connection. `version` is the single highest `X.Y`
   string the sender supports; `ack` is a boolean, `true` when the sender
   has already received the counterpart's advert (so the receiver need not
-  answer it), `false` otherwise. A peer **SHOULD** resend its advert at a
+  answer it), `false` otherwise. `epoch` (string) and `firstId` (integer)
+  identify the sender's id sequence (§5). They are optional but meaningful
+  only together: a receiver **MUST** treat an incomplete or malformed pair as
+  absent, and **MUST NOT** reject an advert without them. A peer **SHOULD**
+  resend its advert at a
   short interval until it has received the counterpart's, and **MUST**
   treat the connection as permanently failed (as for an `X` mismatch) when
   no advert has arrived within 10 seconds. A peer **MUST NOT** send data or
@@ -606,7 +638,9 @@ application-level detection and recovery of lost messages.
 
 A receiver **MUST** track the highest contiguous message id received from
 each counterpart and **MUST** record any id gap (a received id higher than
-expected, implying earlier ids were skipped) as missing.
+expected, implying earlier ids were skipped) as missing. Tracking starts at
+id `0`, or at the advertised `firstId` when a new counterpart sequence is
+detected (§5).
 
 ### 9.2 Acknowledge
 

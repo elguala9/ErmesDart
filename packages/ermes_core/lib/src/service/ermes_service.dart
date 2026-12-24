@@ -6,6 +6,8 @@ import '../repository/ermes_read_repo.dart';
 import '../repository/ermes_read_repo_gone.dart';
 import '../repository/ermes_send_repo.dart';
 import '../support/ermes_defaults.dart';
+import 'ermes_sequence_epoch.dart';
+import 'ermes_sequence_sync.dart';
 import 'ermes_service_ack_scheduler.dart';
 import 'ermes_service_key_handler.dart';
 import 'ermes_service_listeners.dart';
@@ -37,13 +39,12 @@ class ErmesService
     int? missingMessagesCheckIntervalMs,
     ErmesVersionNegotiationOptions? versionNegotiation,
     ErmesChunkGroups? chunkGroups,
+    ErmesSequenceEpoch? sequenceEpoch,
   }) : _repository = repository,
        _idHandler = idHandler {
-    ermesSendRepo = ErmesSendRepo(
-      _repository,
-      idHandler,
-      maxByte ?? defaultMaxSize,
-    );
+    sequenceSync = _createSequenceSync(sequenceEpoch);
+    ermesSendRepo =
+        ErmesSendRepo(_repository, idHandler, maxByte ?? defaultMaxSize);
     final negotiation = createVersionNegotiation(versionNegotiation);
     ermesReadRepo = ErmesReadRepo(
       _repository,
@@ -57,6 +58,7 @@ class ErmesService
         callbackOnMessageProcessed: () async => _onDataProcessed(),
         versionNegotiation: negotiation,
         chunkGroups: chunkGroups,
+        sequenceSync: sequenceSync,
       ),
     );
     _missing = _createMissingController();
@@ -80,20 +82,18 @@ class ErmesService
   /// Controller driving missing-message detection and retransmission.
   late final MissingMessagesController _missing;
   late final AcknowledgeScheduler _ack; // periodic acknowledge, RFC 9.2
-
+  @override
+  late final ErmesSequenceSync sequenceSync;
   /// Optional message-control service tracking received message ids.
   @override
   final IErmesMessageControlService? ermesMessageControlService;
   bool _isClosed = false;
-
   /// Handler assigning unique ids to outgoing messages.
   @override
   IIdHandlerService get idHandler => _idHandler;
-
   /// Replaces the underlying transport repository, e.g. after reconnection.
   @override
   void setRepository(IErmesRepository repository) => _repository = repository;
-
   /// Whether the service or its repository is closed.
   @override
   bool get isConnectionClosed => _isClosed || _repository.isConnectionClosed;
@@ -101,7 +101,6 @@ class ErmesService
   /// Whether the underlying connection is closing.
   @override
   bool isClosing() => _repository.isClosing();
-
   /// Whether the underlying connection is open.
   @override
   bool isOpen() => _repository.isOpen();

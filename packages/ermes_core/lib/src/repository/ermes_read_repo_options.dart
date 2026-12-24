@@ -1,5 +1,6 @@
 import 'package:iermes/iermes.dart';
 
+import '../service/ermes_sequence_sync.dart';
 import 'ermes_read_repo_gone.dart';
 
 /// Cache used to deduplicate incoming messages by their integrity hash.
@@ -16,6 +17,7 @@ class ErmesReadRepoOptions {
     this.callbackOnMessageProcessed,
     this.versionNegotiation,
     this.chunkGroups,
+    this.sequenceSync,
   });
 
   /// Maximum number of buffered not-yet-read messages.
@@ -32,4 +34,6 @@ class ErmesReadRepoOptions {
   /// Reassembly groups to continue across reconnects (RFC 5); null starts
   /// an empty set.
   final ErmesChunkGroups? chunkGroups;
+  /// Detects a new counterpart id sequence (RFC 5); null disables it.
+  final ErmesSequenceSync? sequenceSync;
 }

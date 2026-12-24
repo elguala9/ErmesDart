@@ -2,6 +2,17 @@ part of 'ermes_service.dart';
 
 /// Private construction and dispatch helpers of [ErmesService].
 extension _ErmesServiceDispatch on ErmesService {
+  /// Builds the sync of this transport over [epoch], or a new one.
+  ErmesSequenceSync _createSequenceSync(ErmesSequenceEpoch? epoch) =>
+      ErmesSequenceSyncFactory.create(
+        ErmesSequenceSyncInput(
+          epoch: epoch ??
+              ErmesSequenceEpochFactory.create(const ErmesSequenceEpochInput()),
+          idHandler: _idHandler,
+          messageControl: ermesMessageControlService,
+        ),
+      );
+
   /// Builds the controller driving missing-message retransmission.
   MissingMessagesController _createMissingController() =>
       MissingMessagesController(

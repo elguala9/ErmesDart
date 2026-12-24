@@ -64,6 +64,13 @@ class ErmesMessageControlRepository implements IErmesMessageControlRepository {
     _notifyMissingIds();
   }
 
+  /// Drops every gap and expects [firstId] next (RFC section 5).
+  @override
+  void startFrom(IdType firstId) {
+    _missingIds.clear();
+    _lastId = firstId > 0 ? firstId - 1 : null;
+  }
+
   /// Notifies the registered callback with the sorted list of missing IDs.
   void _notifyMissingIds() {
     _callbackIdsToRequest?.call(_missingIds.toList()..sort());

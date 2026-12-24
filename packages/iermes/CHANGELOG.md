@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed (breaking)
+- `IErmesMessageControlRepository` and `IErmesMessageControlService` gain
+  `startFrom(firstId)`: implementations must restart gap tracking for a new
+  counterpart id sequence.
+- `ServiceMessageVersion` gains the optional `epoch` and `firstId` (RFC section
+  5). They are omitted from the wire when null.
 - `IErmesPrivate.isClosed()` is now the getter
   `IErmesPrivate.isConnectionClosed`.
 

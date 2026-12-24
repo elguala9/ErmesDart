@@ -62,6 +62,14 @@ class ErmesChunkGroups {
     return memberIds;
   }
 
+  /// Forgets every pending group: the counterpart started a new id sequence
+  /// (RFC section 5), so their missing chunks will never arrive.
+  void clear() {
+    _handlers.clear();
+    _ranges.clear();
+    _discarded.clear();
+  }
+
   static bool _inRange(IdType id, ({int minId, int roof}) r) =>
       id >= r.minId && id < r.minId + r.roof;
 }

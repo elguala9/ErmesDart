@@ -3,6 +3,7 @@ import 'package:ermes_message_control/ermes_message_control.dart';
 import 'package:iermes/iermes.dart';
 
 import '../repository/ermes_read_repo_gone.dart';
+import '../service/ermes_sequence_epoch.dart';
 
 /// Per-Connection state that survives a reconnect (RFC section 5): the
 /// outbound id sequence, the inbound gap tracking and the partially
@@ -13,7 +14,9 @@ class OrcConnectionState {
   OrcConnectionState(this.remotePublicKey)
       : idHandler = IdHandlerServiceFactory.createDefault(),
         messageControl = ErmesMessageControlFactory.createBoth().$2,
-        chunkGroups = ErmesChunkGroups();
+        chunkGroups = ErmesChunkGroups(),
+        epoch =
+            ErmesSequenceEpochFactory.create(const ErmesSequenceEpochInput());
 
   /// Counterpart public key this incarnation is bound to; follows in-band
   /// `newpubkey` rotations (RFC 8.6).
@@ -27,6 +30,9 @@ class OrcConnectionState {
 
   /// Partially reassembled fragment groups (RFC 7.3).
   final ErmesChunkGroups chunkGroups;
+
+  /// Epochs of the two id sequences, detecting a counterpart restart.
+  final ErmesSequenceEpoch epoch;
 }
 
 /// Input of [OrcConnectionContinuityFactory].
@@ -45,9 +51,10 @@ class OrcConnectionContinuityFactory {
 }
 
 /// Keeps [OrcConnectionState] per remote peer and address family across
-/// re-dials. A new state starts only on explicit close ([forget]) or when
-/// the counterpart restarted, detected by a signal carrying a public key
-/// other than the one this incarnation is bound to (RFC 5, 6.1).
+/// re-dials. A new state starts on explicit close ([forget]). A counterpart
+/// restart is detected in-band by its advertised epoch, which resets only
+/// the inbound half (RFC 5). For a counterpart that never advertised one, a
+/// signal carrying another public key is taken as a restart instead.
 class OrcConnectionContinuity {
   final Map<String, OrcConnectionState> _states = {};
 
@@ -81,6 +88,7 @@ class OrcConnectionContinuity {
   }
 
   static bool _restarted(OrcConnectionState held, String remotePublicKey) =>
+      held.epoch.remote == null &&
       remotePublicKey.isNotEmpty &&
       held.remotePublicKey.isNotEmpty &&
       held.remotePublicKey != remotePublicKey;

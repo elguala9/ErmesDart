@@ -2,6 +2,7 @@
 import 'package:iermes/iermes.dart';
 
 import '../repository/ermes_read_repo_gone.dart';
+import 'ermes_sequence_epoch.dart';
 import 'ermes_service.dart';
 import 'ermes_service_versioning.dart';
 
@@ -15,7 +16,8 @@ class ErmesServiceFactory {
 
   /// Creates an [ErmesService] wiring buffering, transport, ID generation,
   /// storage, and optional missing-message control parameters. A non-null
-  /// [versionNegotiation] enables RFC 7.1 version negotiation.
+  /// [versionNegotiation] enables RFC 7.1 version negotiation; pass the same
+  /// [sequenceEpoch] as long as [idHandler] continues (RFC 5).
   static ErmesService createService(
     int? maxBuffer,
     int? maxByte,
@@ -27,6 +29,7 @@ class ErmesServiceFactory {
     int? missingMessagesCheckIntervalMs, {
     ErmesVersionNegotiationOptions? versionNegotiation,
     ErmesChunkGroups? chunkGroups,
+    ErmesSequenceEpoch? sequenceEpoch,
   }) => ErmesService(
     maxBuffer: maxBuffer,
     maxByte: maxByte,
@@ -37,5 +40,6 @@ class ErmesServiceFactory {
     missingMessagesCheckIntervalMs: missingMessagesCheckIntervalMs,
     versionNegotiation: versionNegotiation,
     chunkGroups: chunkGroups,
+    sequenceEpoch: sequenceEpoch,
   );
 }

@@ -45,6 +45,10 @@ class ErmesMessageControlService implements IErmesMessageControlService {
   @override
   void counterpartCurrentId(IdType id) => repository.counterpartCurrentId(id);
 
+  /// Forwards the start of a new counterpart id sequence (RFC section 5).
+  @override
+  void startFrom(IdType firstId) => repository.startFrom(firstId);
+
   /// Returns the list of IDs that still need to be requested.
   @override
   Future<List<IdType>> idsToRequest() => repository.idsToRequest();

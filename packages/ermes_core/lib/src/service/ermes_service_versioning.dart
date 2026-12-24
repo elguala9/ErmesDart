@@ -4,6 +4,7 @@ import 'package:iermes/iermes.dart';
 
 import '../repository/ermes_send_repo.dart';
 import '../support/exceptions.dart';
+import 'ermes_sequence_sync.dart';
 import 'ermes_service_version_negotiation.dart';
 
 export 'ermes_version_negotiation_input.dart'
@@ -12,6 +13,9 @@ export 'ermes_version_negotiation_input.dart'
 /// Wires ERMES version negotiation (RFC 7.1) into `ErmesService`: builds the
 /// negotiation, sends the adverts and closes the service on failure.
 mixin ErmesServiceVersioning {
+  /// Id sequence announced by the adverts and aligned on receipt (RFC 5).
+  ErmesSequenceSync get sequenceSync;
+
   /// Id handler used to mint advert ids.
   IIdHandlerService get idHandler;
 
@@ -64,6 +68,8 @@ mixin ErmesServiceVersioning {
       id: idHandler.getNewId(),
       version: version,
       ack: ack,
+      epoch: sequenceSync.localEpoch,
+      firstId: sequenceSync.firstId,
     );
     // A transport closing under us only loses this advert: the next tick
     // (or the timeout) decides the outcome.

@@ -29,6 +29,7 @@ extension OrcOpenerPeerConfig on OrcConnectionOpener {
         enableEncryption: enableEncryption,
         messageControlService: state.messageControl,
         chunkGroups: state.chunkGroups,
+        sequenceEpoch: state.epoch,
         missingMessagesCheckIntervalMs: defaultMissingMessagesCheckIntervalMs,
       );
 }
