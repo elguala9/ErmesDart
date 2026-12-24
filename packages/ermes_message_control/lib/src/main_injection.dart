@@ -50,31 +50,17 @@ mixin MainInjectionMessageControlMixin {
 /// Ready-to-use injector for the ermes_message_control stack.
 ///
 /// On top of the service carrying a generated `dependencyInjectionFactory`, it
-/// supplies the repository that service tracks state in, and optionally the
-/// options controlling how often that state is persisted.
+/// supplies the repository that service tracks state in.
 class ErmesMessageControlInjector with MainInjectionMessageControlMixin {
-  /// Creates an injector, optionally overriding how many ID-change events pass
-  /// between automatic save-state calls.
-  const ErmesMessageControlInjector({this.frequencyIdSaveState});
-
-  /// Number of ID-change events between automatic state saves.
-  final int? frequencyIdSaveState;
+  /// Creates the injector.
+  const ErmesMessageControlInjector();
 
   @override
   void beforeRegisterAllSingletonsMessageControl({String key = 'default'}) {
-    final registry = RegistryManager.instance
-      ..connectInstance<IErmesMessageControlRepository,
-          ErmesMessageControlRepository>(
-        ErmesMessageControlRepository.new,
-        key: key,
-      );
-
-    final frequency = frequencyIdSaveState;
-    if (frequency != null) {
-      registry.setInstance<ErmesMessageControlServiceOpts>(
-        ErmesMessageControlServiceOpts(frequencyIdSaveState: frequency),
-        key: key,
-      );
-    }
+    RegistryManager.instance.connectInstance<IErmesMessageControlRepository,
+        ErmesMessageControlRepository>(
+      ErmesMessageControlRepository.new,
+      key: key,
+    );
   }
 }

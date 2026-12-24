@@ -94,10 +94,9 @@ class ErmesMessageControlRepository implements IErmesMessageControlRepository {
     _callbackIdsToRequest = callback;
   }
 
-  /// Clears the tracked set of missing IDs.
-  ///
-  /// The highest contiguous ID jumps to the highest seen ID: the caller gives
-  /// up on the cleared ids.
+  /// Clears the tracked set of missing IDs. The highest seen ID is kept, so
+  /// the highest contiguous ID jumps to it: the caller gives up on the
+  /// cleared ids.
   @override
   Future<void> clear() async {
     _missingIds.clear();
@@ -109,17 +108,6 @@ class ErmesMessageControlRepository implements IErmesMessageControlRepository {
     _missingIds.clear();
     _lastId = null;
     _callbackIdsToRequest = null;
-  }
-
-  /// Persists the current missing IDs and last ID (currently a no-op).
-  @override
-  Future<void> saveState() async {
-    // SaveState: Save missing IDs and lastId to persistent storage
-  }
-
-  /// Loads previously persisted state from the collection (currently a no-op).
-  Future<void> loadState() async {
-    // LoadState: Load from collection
   }
 
   /// Returns the highest contiguous ID received (RFC section 9.1).
@@ -139,8 +127,10 @@ class ErmesMessageControlRepository implements IErmesMessageControlRepository {
     final lowest = _missingIds.reduce((a, b) => a < b ? a : b);
     return lowest == 0 ? null : lowest - 1;
   }
+
   /// Returns whether the given [id] is currently tracked as missing.
   bool isMissing(IdType id) => _missingIds.contains(id);
+
   /// Returns the sorted list of currently missing IDs.
   List<IdType> getMissingIds() =>
       _missingIds.toList()..sort();
