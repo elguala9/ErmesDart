@@ -1,8 +1,7 @@
-import 'dart:math';
-import 'dart:typed_data';
-
 import 'package:basic_utils/basic_utils.dart' show CryptoUtils;
 import 'package:pointycastle/export.dart';
+
+import '../secure_random_bytes.dart';
 
 /// PEM-encoded P-256 key pair.
 class EcdhPemKeyPair {
@@ -21,11 +20,8 @@ class EcdhPemKeyPair {
 /// Replaces cryptdart's `SecureRandomUtils.createSeeded`, whose seed is 32
 /// copies of `microsecondsSinceEpoch % 256`: only 256 distinct seeds, so two
 /// key pairs generated close together are frequently identical.
-SecureRandom ermesSecureRandom() {
-  final os = Random.secure();
-  final seed = Uint8List.fromList(List.generate(32, (_) => os.nextInt(256)));
-  return FortunaRandom()..seed(KeyParameter(seed));
-}
+SecureRandom ermesSecureRandom() =>
+    FortunaRandom()..seed(KeyParameter(secureRandomBytes(32)));
 
 /// Generates a fresh secp256r1 key pair from [ermesSecureRandom], PEM
 /// encoded like cryptdart's `ECDHKeyExchange.generateKeyPair`.

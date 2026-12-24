@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../exceptions.dart';
+
 /// Wire-format helpers for [ECDHKeyExchangeService].
 ///
 /// The serialized binary layout is:
@@ -21,36 +23,13 @@ Uint8List uint64ToBytes(int value) {
 /// Read a big-endian uint64 from the first 8 bytes of [bytes].
 int bytesToUint64(Uint8List bytes) {
   if (bytes.length < 8) {
-    throw const FormatException('Need at least 8 bytes for uint64');
+    throw CipherException('Need at least 8 bytes for uint64');
   }
   var value = 0;
   for (var i = 0; i < 8; i++) {
     value = (value << 8) | bytes[i];
   }
   return value;
-}
-
-/// Normalize a hex string: strip whitespace and 0x prefix, lower-case,
-/// pad to even length so it can be decoded byte-by-byte.
-String cleanHexString(String hex) {
-  var cleaned = hex
-      .trim()
-      .replaceFirst(RegExp('^0x', caseSensitive: false), '')
-      .replaceAll(RegExp(r'\s+'), '')
-      .toLowerCase();
-  if (cleaned.length % 2 != 0) {
-    cleaned = '0$cleaned';
-  }
-  return cleaned;
-}
-
-/// Convert a previously [cleanHexString]-normalized string to bytes.
-Uint8List hexStringToBytes(String hex) {
-  final bytes = Uint8List(hex.length ~/ 2);
-  for (var i = 0; i < hex.length; i += 2) {
-    bytes[i ~/ 2] = int.parse(hex.substring(i, i + 2), radix: 16);
-  }
-  return bytes;
 }
 
 /// Encode bytes as unpadded base64url for compact transport.
@@ -61,7 +40,11 @@ String bytesToBase64Url(Uint8List bytes) =>
 Uint8List base64UrlToBytes(String base64urlString) {
   final padding = (4 - (base64urlString.length % 4)) % 4;
   final padded = base64urlString + ('=' * padding);
-  return Uint8List.fromList(base64Url.decode(padded));
+  try {
+    return Uint8List.fromList(base64Url.decode(padded));
+  } on FormatException catch (e) {
+    throw CipherException('Invalid base64url serialized data', e);
+  }
 }
 
 /// Read a 2-byte length-prefixed UTF-8 string from [buffer] at [offset].
@@ -71,14 +54,14 @@ Uint8List base64UrlToBytes(String base64urlString) {
   int offset,
 ) {
   if (offset + 2 > buffer.length) {
-    throw const FormatException(
+    throw CipherException(
       'Invalid serialized data: cannot read length prefix',
     );
   }
   final len = ((buffer[offset] & 0xFF) << 8) | (buffer[offset + 1] & 0xFF);
   final dataStart = offset + 2;
   if (dataStart + len > buffer.length) {
-    throw const FormatException(
+    throw CipherException(
       'Invalid serialized data: payload exceeds buffer',
     );
   }
@@ -121,7 +104,7 @@ String serializeKeyData(int expirationMs, String publicKey, String privateKey) {
     deserializeKeyData(String serialized, int fallbackHours) {
   final buffer = base64UrlToBytes(serialized);
   if (buffer.length < 8) {
-    throw const FormatException('Invalid serialized data: too short');
+    throw CipherException('Invalid serialized data: too short');
   }
 
   var offset = 0;

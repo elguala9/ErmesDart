@@ -23,7 +23,7 @@ class DecryptKeyRing {
   /// Creates a ring that keeps at most [capacity] keys.
   DecryptKeyRing({this.capacity = defaultCapacity}) {
     if (capacity < 1) {
-      throw ArgumentError.value(capacity, 'capacity', 'must be at least 1');
+      throw CipherException('Key ring capacity must be at least 1: $capacity');
     }
   }
 
@@ -38,8 +38,17 @@ class DecryptKeyRing {
 
   final Map<String, DecryptKeyEntry> _entries = {};
 
-  /// Cipher registered under [keyHex], or null when absent.
-  ICipher? operator [](String keyHex) => _entries[keyHex]?.cipher;
+  /// Cipher registered under [keyHex].
+  /// Throws [CipherException] when the key is unknown.
+  ICipher require(String keyHex) {
+    final entry = _entries[keyHex];
+    if (entry == null) {
+      throw CipherException(
+        'Decryption cipher not found for key $keyHex (available: $keys)',
+      );
+    }
+    return entry.cipher;
+  }
 
   /// Digest hex strings currently retained, oldest first.
   List<String> get keys => _entries.keys.toList();
@@ -72,18 +81,21 @@ class DecryptKeyRing {
   /// Decrypts [data] with the key [keyHex].
   /// Throws [CipherException] when the key is unknown or decryption fails.
   Uint8List decrypt(String keyHex, Uint8List data) {
-    final cipher = this[keyHex];
-    if (cipher == null) {
-      throw CipherException(
-        'Decryption cipher not found for key $keyHex (available: $keys)',
-      );
-    }
+    final cipher = require(keyHex);
     try {
       return Uint8List.fromList(cipher.decrypt(data));
-    } catch (e) {
-      throw CipherException('Decryption failed for key $keyHex: $e');
+    // pointycastle reports bad input (e.g. block size) as ArgumentError.
+    // ignore: avoid_catching_errors
+    } on ArgumentError catch (e) {
+      throw _decryptFailure(keyHex, e);
+    } on Exception catch (e) {
+      throw _decryptFailure(keyHex, e);
     }
   }
+
+  /// Wraps the low-level [cause] raised while decrypting with [keyHex].
+  CipherException _decryptFailure(String keyHex, Object cause) =>
+      CipherException('Decryption failed for key $keyHex', cause);
 
   /// Whether [messageId] lies within the bounds of key [keyHex].
   /// Throws [CipherException] when the key is unknown.

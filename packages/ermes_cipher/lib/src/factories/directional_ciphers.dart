@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:cryptdart/cryptdart.dart';
 import 'package:iermes/iermes.dart';
 
-import '../key_exchange/ecdh_serialization_helpers.dart';
+import '../cipher_helpers.dart';
 import 'ermes_cipher_factories.dart';
 import 'ermes_kdf.dart';
 
@@ -32,8 +32,8 @@ String ermesDirectionalInfo(
   String senderPublicKey,
   String receiverPublicKey,
 ) {
-  final s = senderPublicKey.trim().toLowerCase();
-  final r = receiverPublicKey.trim().toLowerCase();
+  final s = normalizePublicKey(senderPublicKey);
+  final r = normalizePublicKey(receiverPublicKey);
   final cmp = s.compareTo(r);
   final direction = cmp == 0 ? 'self' : (cmp < 0 ? 'lo>hi' : 'hi>lo');
   return '${ermesSessionInfo(context)}|$direction';
@@ -48,10 +48,9 @@ ErmesDirectionalCiphers deriveDirectionalCiphers(
   ErmesConnectionContext context, [
   CryptoAlgorithm? symmetricAlg,
 ]) {
-  final secret = local.generateSharedSecret(remotePublicKey);
-  final ikm = hexStringToBytes(cleanHexString(secret));
+  final ikm = sharedSecretBytes(local, remotePublicKey);
   final salt = ermesSessionSalt(local.publicKey, remotePublicKey);
-  final alg = symmetricAlg ?? defaultSymmetricValue;
+  final alg = symmetricAlg ?? defaultSymmetricAlgorithm;
   ISymmetricCipher derive(String sender, String receiver) {
     final info = ermesDirectionalInfo(context, sender, receiver);
     final key = ermesHkdfSha256(
@@ -61,7 +60,7 @@ ErmesDirectionalCiphers deriveDirectionalCiphers(
         info: Uint8List.fromList(utf8.encode(info)),
       ),
     );
-    return generateSymmetric(key, alg);
+    return generateSymmetricFromBytes(key, alg);
   }
 
   return ErmesDirectionalCiphers(

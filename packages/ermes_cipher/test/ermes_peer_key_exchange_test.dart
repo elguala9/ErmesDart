@@ -11,7 +11,7 @@ void main() {
 
     setUp(() {
       peerCipher = ErmesPeerCipher();
-      keyExchange = ErmesPeerKeyExchange.fromPeerCipher(peerCipher);
+      keyExchange = ErmesPeerKeyExchange(peerCipher);
 
       final aesCipher = AESCipher.createFull(InputAESCipher(
         parent: InputSymmetricCipher(

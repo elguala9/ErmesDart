@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:iermes/iermes.dart';
 
+import '../cipher_helpers.dart';
 import '../exceptions.dart';
 
 /// Protocol label prefixed to the KDF `info` field.
@@ -56,8 +57,8 @@ String ermesSessionInfo(ErmesConnectionContext context) =>
 
 /// SHA-256 over the two public keys, sorted so both peers agree.
 Uint8List ermesSessionSalt(String keyA, String keyB) {
-  final a = keyA.trim().toLowerCase();
-  final b = keyB.trim().toLowerCase();
+  final a = normalizePublicKey(keyA);
+  final b = normalizePublicKey(keyB);
   final sorted = a.compareTo(b) <= 0 ? [a, b] : [b, a];
   return Uint8List.fromList(
     sha256.convert(utf8.encode(sorted.join('|'))).bytes,

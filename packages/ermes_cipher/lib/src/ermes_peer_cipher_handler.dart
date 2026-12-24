@@ -1,7 +1,7 @@
 
 import 'package:iermes/iermes.dart';
 
-import '../ermes_cipher.dart';
+import 'ermes_peer_cipher.dart';
 
 
 

@@ -165,7 +165,7 @@ void main() {
       expect(registry.getInstance<IKeyExchange>(key: key), isA<IKeyExchange>());
       expect(
         registry.getInstance<CryptoAlgorithm>(key: key),
-        equals(defaultSymmetricValue),
+        equals(defaultSymmetricAlgorithm),
       );
       expect(
         registry.getInstance<IErmesPeerCipher>(key: key),

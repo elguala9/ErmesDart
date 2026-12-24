@@ -7,10 +7,6 @@ import 'package:iermes/iermes.dart';
 class CipherException extends ErmesException {
   /// Creates a cipher exception with a [message] and an optional [cause].
   CipherException(super.message, [super.cause]);
-
-  /// Short identifier used to categorize this exception.
-  @override
-  String get tag => 'CipherException';
 }
 
 /// Exception thrown when no valid encryption key is available

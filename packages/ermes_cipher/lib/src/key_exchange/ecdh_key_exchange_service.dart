@@ -65,9 +65,9 @@ class ECDHKeyExchangeService
     CryptoAlgorithm? symmetricAlg,
   ]) {
     final data = deserializeKeyData(serialized, keyDurationHours);
-    return ECDHKeyExchangeService.fromKeyExhange(
+    return ECDHKeyExchangeService(
       buildEcdhExchange(data.publicKey, data.privateKey, data.expirationDate),
-      symmetricAlg ?? defaultSymmetricValue,
+      symmetricAlg ?? defaultSymmetricAlgorithm,
     );
   }
 
@@ -83,9 +83,14 @@ class ECDHKeyExchangeService
   /// Generate a fresh P-256 key pair on this instance.
   Future<void> generateKeyPair({
     Duration expiration = const Duration(hours: keyDurationHours),
-  }) async {
+  }) =>
+      Future.sync(() => exchange = _freshExchange(expiration));
+
+  /// Builds a new ECDH exchange around a freshly generated P-256 key pair
+  /// that expires after [expiration]. Shared by every key-generating entry.
+  static IKeyExchange _freshExchange(Duration expiration) {
     final keyPair = generateSecureEcdhKeyPair();
-    exchange = buildEcdhExchange(
+    return buildEcdhExchange(
       keyPair.publicKey,
       keyPair.privateKey,
       DateTime.now().add(expiration),
@@ -111,20 +116,11 @@ class ECDHKeyExchangeService
   /// cast. [IECDHKeyExchangeService] alone does not imply [IKeyExchange].
   static Future<ECDHKeyExchangeService> generateNewService([
     CryptoAlgorithm? symmetricAlg,
-  ]) async {
-    final keyPair = generateSecureEcdhKeyPair();
-    final expiration = DateTime.now().add(
-      const Duration(hours: keyDurationHours),
-    );
-    return ECDHKeyExchangeService(
-      buildEcdhExchange(
-        keyPair.publicKey,
-        keyPair.privateKey,
-        expiration,
-      ),
-      symmetricAlg ?? defaultSymmetricValue,
-    );
-  }
+  ]) =>
+      Future.sync(() => ECDHKeyExchangeService(
+            _freshExchange(const Duration(hours: keyDurationHours)),
+            symmetricAlg ?? defaultSymmetricAlgorithm,
+          ));
 
   /// Rebuilds a service from a previously [serialize]d value.
   static IECDHKeyExchangeService generateFromSerialize(String serialization) =>

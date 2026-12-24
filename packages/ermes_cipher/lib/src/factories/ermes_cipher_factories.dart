@@ -1,6 +1,3 @@
-import 'dart:typed_data';
-
-
 import 'package:cryptdart/cryptdart.dart';
 import 'package:iermes/iermes.dart';
 
@@ -8,7 +5,8 @@ import '../ermes_peer_cipher.dart';
 import '../exceptions.dart';
 
 /// Default symmetric algorithm used when deriving ciphers from key material.
-final CryptoAlgorithm defaultSymmetricValue = SymmetricCipherAlgorithmEnum.aes;
+final CryptoAlgorithm defaultSymmetricAlgorithm =
+    SymmetricCipherAlgorithmEnum.aes;
 
 
 /// Creates an ErmesPeerCipher instance for managing peer-to-peer encryption.
@@ -16,7 +14,7 @@ final CryptoAlgorithm defaultSymmetricValue = SymmetricCipherAlgorithmEnum.aes;
 /// The returned cipher manages separate encrypt and decrypt cipher lists.
 /// Use [addEncryptCipher] and [addDecryptCipher] to add ciphers as needed.
 
-IErmesPeerCipher createErmesPeerCipher() => ErmesPeerCipher();
+ErmesPeerCipher createErmesPeerCipher() => ErmesPeerCipher();
 
 /// Creates a symmetric cipher based on KeyInfo.
 ///
@@ -64,23 +62,82 @@ ISign createSigner(KeyInfo keyInfo) {
   throw CipherException('Signer algorithm not supported: ${keyInfo.alg}');
 }
 
-/// Generates a symmetric cipher with the given key and algorithm.
+/// Generates a symmetric cipher from a key given as hex text or raw bytes.
 ///
-/// Takes a key (String or bytes) and algorithm type, and optional expiration
-/// parameters, returning an ISymmetricCipher instance configured accordingly.
+/// Dispatches to [generateSymmetricFromHex] for a String key and to
+/// [generateSymmetricFromBytes] for a byte list key.
 ///
-/// Supported algorithms via CryptoAlgorithm enum:
-/// - AES (key must be 128/192/256 bits)
-/// - DES (key must be 64 bits)
-///
-/// Throws [Exception] if the algorithm is not supported or key length is
-/// invalid.
-
+/// Throws [CipherException] if the key type is unsupported, the algorithm is
+/// not supported, or the AES key length is invalid.
 ISymmetricCipher generateSymmetric(
   Object key,
+  CryptoAlgorithm alg, [
+  DateTime? expirationDate,
+  int? expirationTimes,
+]) =>
+    switch (key) {
+      String() =>
+        generateSymmetricFromHex(key, alg, expirationDate, expirationTimes),
+      List<int>() =>
+        generateSymmetricFromBytes(key, alg, expirationDate, expirationTimes),
+      _ => throw CipherException('Invalid key type'),
+    };
+
+/// Generates a symmetric cipher from a hex-encoded key.
+///
+/// AES keys must be 128, 192 or 256 bits long.
+ISymmetricCipher generateSymmetricFromHex(
+  String keyHex,
+  CryptoAlgorithm alg, [
+  DateTime? expirationDate,
+  int? expirationTimes,
+]) {
+  if (alg == SymmetricAlgorithm.aes) {
+    _validateAesKeyLength(hexToBytes(keyHex).length);
+  }
+  return _buildSymmetricCipher(keyHex, alg, expirationDate, expirationTimes);
+}
+
+/// Generates a symmetric cipher from raw key bytes, such as HKDF output.
+///
+/// AES keys must be 128, 192 or 256 bits long.
+ISymmetricCipher generateSymmetricFromBytes(
+  List<int> keyBytes,
+  CryptoAlgorithm alg, [
+  DateTime? expirationDate,
+  int? expirationTimes,
+]) {
+  if (alg == SymmetricAlgorithm.aes) {
+    _validateAesKeyLength(keyBytes.length);
+  }
+  return _buildSymmetricCipher(
+    bytesToHex(keyBytes),
+    alg,
+    expirationDate,
+    expirationTimes,
+  );
+}
+
+/// AES key sizes accepted by the cipher, in bits.
+const List<int> _aesKeyBitLengths = [128, 192, 256];
+
+/// Throws [CipherException] when [byteLength] is not a valid AES key size.
+void _validateAesKeyLength(int byteLength) {
+  final bitLength = byteLength * 8;
+  if (!_aesKeyBitLengths.contains(bitLength)) {
+    throw CipherException(
+      'AES key must be 128, 192, or 256 bits. Got: $bitLength bits '
+      '($byteLength bytes)',
+    );
+  }
+}
+
+/// Builds the algorithm-specific cipher from an already validated hex key.
+ISymmetricCipher _buildSymmetricCipher(
+  String keyHex,
   CryptoAlgorithm alg,
-  [DateTime? expirationDate,
-  int? expirationTimes,]
+  DateTime? expirationDate,
+  int? expirationTimes,
 ) {
   final inputCipher = InputCipher(
     parent: InputExpirationBase(
@@ -88,53 +145,13 @@ ISymmetricCipher generateSymmetric(
       expirationTimes: expirationTimes,
     ),
   );
-
-  // Handle key: convert to hex string for InputSymmetricCipher
-  // If key is bytes (from ECDH), convert to hex string
-  final keyString = key is String ? key : _bytesToHexString(key);
-
-  // Validate key length for AES (must be 128, 192, or 256 bits)
-  if (alg == SymmetricAlgorithm.aes) {
-    final keyBytes = _hexStringToBytes(keyString);
-    final bitLength = keyBytes.length * 8;
-    if (bitLength != 128 && bitLength != 192 && bitLength != 256) {
-      throw CipherException(
-        'AES key must be 128, 192, or 256 bits. Got: $bitLength bits '
-        '(${keyBytes.length} bytes)',
-      );
-    }
-  }
-
   final inputSymmetricCipher =
-      InputSymmetricCipher(parent: inputCipher, key: keyString);
+      InputSymmetricCipher(parent: inputCipher, key: keyHex);
   if (alg == SymmetricAlgorithm.aes) {
-    final inputAESCipher = InputAESCipher(parent: inputSymmetricCipher);
-    return AESCipher.createFull(inputAESCipher);
+    return AESCipher.createFull(InputAESCipher(parent: inputSymmetricCipher));
   }
   if (alg == SymmetricAlgorithm.des) {
-    final inputDESCipher = InputDESCipher(parent: inputSymmetricCipher);
-    return DESCipher(inputDESCipher);
+    return DESCipher(InputDESCipher(parent: inputSymmetricCipher));
   }
-
-  throw CipherException('Algorithm not found');
-}
-
-/// Convert bytes to hex string
-String _bytesToHexString(Object bytes) {
-  if (bytes is String) {
-    return bytes;
-  }
-  if (bytes is List<int>) {
-    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  }
-  throw CipherException('Invalid key type');
-}
-
-/// Convert hex string to bytes
-Uint8List _hexStringToBytes(String hex) {
-  final bytes = Uint8List(hex.length ~/ 2);
-  for (var i = 0; i < hex.length; i += 2) {
-    bytes[i ~/ 2] = int.parse(hex.substring(i, i + 2), radix: 16);
-  }
-  return bytes;
+  throw CipherException('Algorithm not supported: $alg');
 }

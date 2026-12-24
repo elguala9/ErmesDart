@@ -1,7 +1,7 @@
 import 'package:cryptdart/cryptdart.dart';
 import 'package:iermes/iermes.dart';
 
-import '../key_exchange/ecdh_serialization_helpers.dart';
+import '../cipher_helpers.dart';
 import 'ermes_cipher_factories.dart';
 import 'ermes_kdf.dart';
 
@@ -19,15 +19,16 @@ ISymmetricCipher deriveSharedSecretCipher(
   ErmesConnectionContext context, [
   CryptoAlgorithm? symmetricAlg,
 ]) {
-  final sharedSecret = local.generateSharedSecret(remotePublicKey);
-  final ikm = hexStringToBytes(cleanHexString(sharedSecret));
   final key = ermesHkdfSha256(
     ErmesKdfInput.forSession(
-      sharedSecret: ikm,
+      sharedSecret: sharedSecretBytes(local, remotePublicKey),
       localPublicKey: local.publicKey,
       remotePublicKey: remotePublicKey,
       context: context,
     ),
   );
-  return generateSymmetric(key, symmetricAlg ?? defaultSymmetricValue);
+  return generateSymmetricFromBytes(
+    key,
+    symmetricAlg ?? defaultSymmetricAlgorithm,
+  );
 }

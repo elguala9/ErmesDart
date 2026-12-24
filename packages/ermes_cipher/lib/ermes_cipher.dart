@@ -16,3 +16,4 @@ export 'src/key_exchange/ecdh_secure_key_pair.dart';
 export 'src/key_exchange/ecdh_serialization_helpers.dart';
 export 'src/key_exchange/ermes_peer_key_exchange.dart';
 export 'src/main_injection.dart';
+export 'src/secure_random_bytes.dart';

@@ -85,7 +85,7 @@ class ErmesCipherInjector with MainInjectionErmesCipherMixin {
         keyExchange ?? await ECDHKeyExchangeService.generateNewService();
     RegistryManager.instance
       ..setInstance<CryptoAlgorithm>(
-        symmetricAlgorithm ?? defaultSymmetricValue,
+        symmetricAlgorithm ?? defaultSymmetricAlgorithm,
         key: key,
       )
       ..setInstance<IKeyExchange>(exchange, key: key);
